@@ -1,0 +1,125 @@
+{
+  "fictional": true,
+  "id": "九霄问道录",
+  "title": "九霄问道录",
+  "author": "青衫客",
+  "logline": "一个外门弟子靠最不起眼的苟道，一步步熬到飞升。",
+  "tags": ["古典仙侠", "凡人流", "苟道长生"],
+  "wordCount": "218 万字",
+  "chapters": 412,
+  "protagonist": "陆长风",
+
+  "premise": {
+    "era": "仙历三千年，宗门鼎盛而散修无路",
+    "region": "九霄山脉，云海之上",
+    "society": "宗门分外门、内门、真传三等，资源按贡献分配",
+    "costume": "粗布弟子袍、执事深青袍、长老宽袖长袍",
+    "rules": "灵根定起点，心性定终点；每三十年一次天劫",
+    "factions": "外门 / 内门 / 藏经洞 / 药园"
+  },
+
+  "stages": [
+    { "name": "入门", "weather": "晴", "summary": "陆长风以末等灵根入外门，被分去药园当差。" },
+    { "name": "试炼", "weather": "晴", "summary": "宗门大比，他不争名次，只求活着拿到筑基丹。" },
+    { "name": "问道", "weather": "阴", "summary": "在问道台听讲三年，把一本残缺功法补全。" },
+    { "name": "宗门变", "weather": "雨", "summary": "内门夺权，外门被清洗，他带着同门退入藏经洞。" },
+    { "name": "天劫", "weather": "霾", "summary": "独自在云海栈道硬扛三重天劫，险些身死。" },
+    { "name": "飞升", "weather": "雪", "summary": "百年后于问道台飞升，把药园留给后来人。" }
+  ],
+
+  "cast": [
+    {
+      "id": "lu_chang_feng",
+      "name": "陆长风",
+      "role": "外门弟子",
+      "faction": "外门",
+      "bio": "末等灵根，行事谨慎，习惯把每一步都算到最坏。",
+      "portrait": "portrait_01.webp",
+      "x": 0.27, "y": 0.625, "scale": 0.24
+    },
+    {
+      "id": "yun_wu_jiu",
+      "name": "云无咎",
+      "role": "天骄师兄",
+      "faction": "内门",
+      "bio": "百年一遇的单灵根，一路顺境，看不起苟且之人。",
+      "portrait": "portrait_02.webp",
+      "x": 0.39, "y": 0.575, "scale": 0.19
+    },
+    {
+      "id": "bai_shu",
+      "name": "白姝",
+      "role": "宗门执事",
+      "faction": "内门",
+      "bio": "掌外门考核，赏罚分明，曾给陆长风留过一条生路。",
+      "portrait": "portrait_03.webp",
+      "x": 0.57, "y": 0.855, "scale": 0.21
+    },
+    {
+      "id": "gu_qing_deng",
+      "name": "顾青灯",
+      "role": "长老",
+      "faction": "藏经洞",
+      "bio": "守藏经洞四十年，提一盏旧灯笼，夜里才开门。",
+      "portrait": "portrait_04.webp",
+      "x": 0.47, "y": 0.795, "scale": 0.20
+    },
+    {
+      "id": "lao_zhi_shi",
+      "name": "老执事",
+      "role": "药园看守",
+      "faction": "药园",
+      "bio": "驼背，耳背，账目一塌糊涂，却认得每一株草。",
+      "portrait": "portrait_05.webp",
+      "x": 0.07, "y": 0.655, "scale": 0.17
+    }
+  ],
+
+  "places": [
+    {
+      "id": "wen_dao_tai",
+      "name": "问道台",
+      "one_line": "崖顶的圆形石台，宗门讲道与飞升都在这里。",
+      "image": "place_01.webp",
+      "x": 0.25, "y": 0.30,
+      "stage_events": [
+        { "stage": 2, "text": "陆长风在此听讲三年，补全残缺功法。" },
+        { "stage": 5, "text": "百年后他于此台飞升。" }
+      ]
+    },
+    {
+      "id": "yun_hai_zhan_dao",
+      "name": "云海栈道",
+      "one_line": "贴着崖壁悬空的木栈道，护栏上挂满灯笼。",
+      "image": "place_02.webp",
+      "x": 0.20, "y": 0.61,
+      "stage_events": [
+        { "stage": 4, "text": "天劫降临，他独自在栈道上硬扛三重雷劫。" }
+      ]
+    },
+    {
+      "id": "cang_jing_dong",
+      "name": "藏经洞",
+      "one_line": "崖壁上的石洞，洞内藏宗门四千年典籍，夜里才开门。",
+      "image": "place_03.webp",
+      "x": 0.13, "y": 0.83,
+      "stage_events": [
+        { "stage": 3, "text": "内门清洗外门，陆长风带同门退入洞中避祸。" }
+      ]
+    }
+  ],
+
+  "keywords": [
+    "九霄问道录", "青衫客", "陆长风", "云无咎", "白姝", "顾青灯", "老执事",
+    "问道台", "云海栈道", "藏经洞", "药园", "外门", "内门",
+    "入门", "试炼", "问道", "宗门变", "天劫", "飞升",
+    "古典仙侠", "凡人流", "苟道长生", "灵根", "筑基", "残缺功法", "三十年天劫"
+  ],
+
+  "layers": {
+    "far": "layer_far.webp",
+    "mid": "layer_mid.webp",
+    "near": "layer_near.webp"
+  },
+  "cover": "cover_16x9.webp"
+}

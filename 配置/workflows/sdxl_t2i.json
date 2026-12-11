@@ -1,0 +1,10 @@
+{
+  "checkpoint": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "$checkpoint"}},
+  "model": {"class_type": "ModelSamplingDiscrete", "inputs": {"model": ["checkpoint", 0], "sampling": "v_prediction", "zsnr": false}},
+  "positive": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["checkpoint", 1], "text": "$prompt"}},
+  "negative": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["checkpoint", 1], "text": "$negative"}},
+  "latent": {"class_type": "EmptyLatentImage", "inputs": {"width": "$width", "height": "$height", "batch_size": 1}},
+  "sample": {"class_type": "KSampler", "inputs": {"model": ["model", 0], "positive": ["positive", 0], "negative": ["negative", 0], "latent_image": ["latent", 0], "seed": "$seed", "steps": "$steps", "cfg": "$cfg", "sampler_name": "$sampler", "scheduler": "$scheduler", "denoise": "$denoise"}},
+  "decode": {"class_type": "VAEDecode", "inputs": {"samples": ["sample", 0], "vae": ["checkpoint", 2]}},
+  "image": {"class_type": "PreviewImage", "inputs": {"images": ["decode", 0]}}
+}

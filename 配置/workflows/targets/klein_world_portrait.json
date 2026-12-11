@@ -1,0 +1,20 @@
+{
+  "diffusion": {"class_type": "UNETLoader", "inputs": {"unet_name": "$diffusion", "weight_dtype": "default"}},
+  "encoder": {"class_type": "CLIPLoader", "inputs": {"clip_name": "$encoder", "type": "flux2", "device": "default"}},
+  "vae": {"class_type": "VAELoader", "inputs": {"vae_name": "$autoencoder"}},
+  "positive": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["encoder", 0], "text": "$prompt"}, "_meta": {"title": "世界页透明立绘 · structured prompt"}},
+  "negative": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["positive", 0]}},
+  "noise": {"class_type": "RandomNoise", "inputs": {"noise_seed": "$seed"}},
+  "sampler": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "$sampler"}},
+  "sigmas": {"class_type": "Flux2Scheduler", "inputs": {"steps": "$steps", "width": 864, "height": 1152}},
+  "latent": {"class_type": "EmptyFlux2LatentImage", "inputs": {"width": 864, "height": 1152, "batch_size": 1}},
+  "guider": {"class_type": "CFGGuider", "inputs": {"model": ["diffusion", 0], "positive": ["ref_positive", 0], "negative": ["ref_negative", 0], "cfg": "$cfg"}},
+  "sample": {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["noise", 0], "guider": ["guider", 0], "sampler": ["sampler", 0], "sigmas": ["sigmas", 0], "latent_image": ["latent", 0]}},
+  "decode": {"class_type": "VAEDecode", "inputs": {"samples": ["sample", 0], "vae": ["vae", 0]}},
+  "image": {"class_type": "PreviewImage", "inputs": {"images": ["decode", 0]}, "_meta": {"title": "世界页透明立绘 · preview"}},
+  "reference": {"class_type": "LoadImage", "inputs": {"image": "$reference"}},
+  "scaled": {"class_type": "ImageScaleToTotalPixels", "inputs": {"image": ["reference", 0], "upscale_method": "lanczos", "megapixels": 0.75, "resolution_steps": 16}},
+  "ref_latent": {"class_type": "VAEEncode", "inputs": {"pixels": ["scaled", 0], "vae": ["vae", 0]}},
+  "ref_positive": {"class_type": "ReferenceLatent", "inputs": {"conditioning": ["positive", 0], "latent": ["ref_latent", 0]}},
+  "ref_negative": {"class_type": "ReferenceLatent", "inputs": {"conditioning": ["negative", 0], "latent": ["ref_latent", 0]}}
+}

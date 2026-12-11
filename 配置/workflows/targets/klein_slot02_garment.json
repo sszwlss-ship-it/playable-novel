@@ -1,0 +1,15 @@
+{
+  "diffusion": {"class_type": "UNETLoader", "inputs": {"unet_name": "$diffusion", "weight_dtype": "default"}},
+  "encoder": {"class_type": "CLIPLoader", "inputs": {"clip_name": "$encoder", "type": "flux2", "device": "default"}},
+  "vae": {"class_type": "VAELoader", "inputs": {"vae_name": "$autoencoder"}},
+  "positive": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["encoder", 0], "text": "$prompt"}, "_meta": {"title": "外套与内搭 · structured prompt"}},
+  "negative": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["positive", 0]}},
+  "noise": {"class_type": "RandomNoise", "inputs": {"noise_seed": "$seed"}},
+  "sampler": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "$sampler"}},
+  "sigmas": {"class_type": "Flux2Scheduler", "inputs": {"steps": "$steps", "width": 1024, "height": 896}},
+  "latent": {"class_type": "EmptyFlux2LatentImage", "inputs": {"width": 1024, "height": 896, "batch_size": 1}},
+  "guider": {"class_type": "CFGGuider", "inputs": {"model": ["diffusion", 0], "positive": ["positive", 0], "negative": ["negative", 0], "cfg": "$cfg"}},
+  "sample": {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["noise", 0], "guider": ["guider", 0], "sampler": ["sampler", 0], "sigmas": ["sigmas", 0], "latent_image": ["latent", 0]}},
+  "decode": {"class_type": "VAEDecode", "inputs": {"samples": ["sample", 0], "vae": ["vae", 0]}},
+  "image": {"class_type": "PreviewImage", "inputs": {"images": ["decode", 0]}, "_meta": {"title": "外套与内搭 · preview"}}
+}

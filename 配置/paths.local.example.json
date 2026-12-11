@@ -1,0 +1,8 @@
+{
+  "llama_backend": "runtime/llama",
+  "vendor": "runtime/llama/vendor",
+  "models": {
+    "gemma12b": "models/gemma12b.gguf",
+    "qwen4_35b": "models/qwen4_35b.gguf"
+  }
+}

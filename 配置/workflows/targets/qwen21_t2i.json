@@ -1,0 +1,116 @@
+{
+  "diffusion": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "$diffusion",
+      "weight_dtype": "default"
+    }
+  },
+  "encoder": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "$encoder",
+      "type": "qwen_image",
+      "device": "default"
+    }
+  },
+  "vae": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "$autoencoder"
+    }
+  },
+  "cache": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "model": [
+        "model_sampling",
+        0
+      ],
+      "device": "auto",
+      "dtype": "default"
+    }
+  },
+  "positive": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": [
+        "encoder",
+        0
+      ],
+      "prompt": "$prompt",
+      "negative_prompt": "$negative",
+      "vae": [
+        "vae",
+        0
+      ],
+      "resolution": 1024
+    },
+    "_meta": {
+      "title": "Qwen2.1 · structured prompt"
+    }
+  },
+  "sample": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "cache",
+        0
+      ],
+      "seed": "$seed",
+      "steps": "$steps",
+      "cfg": "$cfg",
+      "sampler_name": "$sampler",
+      "scheduler": "$scheduler",
+      "positive": [
+        "positive",
+        0
+      ],
+      "negative": [
+        "positive",
+        1
+      ],
+      "latent_image": [
+        "positive",
+        2
+      ],
+      "denoise": "$denoise"
+    }
+  },
+  "decode": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "sample",
+        0
+      ],
+      "vae": [
+        "vae",
+        0
+      ]
+    }
+  },
+  "image": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "decode",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Qwen2.1 · preview"
+    }
+  },
+  "model_sampling": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "model": [
+        "diffusion",
+        0
+      ],
+      "shift": 3,
+      "sampling": "flow"
+    }
+  }
+}

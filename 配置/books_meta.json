@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "说明": "人写的展示补充，library_catalog.py 只读这里。缺省字段自动留空，不要往代码里写死书名。可加：title / author / logline / hookBadge / accentGlow / auraPrimary / auraSecondary / placeholderGradient。字段名与 API 契约一致，用 camelCase。",
+  "books": {}
+}

@@ -1,0 +1,793 @@
+{
+  "id": "f5d2df40-ecf6-48c5-be7a-bfd7c29c9537",
+  "revision": 0,
+  "last_node_id": 200,
+  "last_link_id": 17,
+  "nodes": [
+    {
+      "id": 61,
+      "type": "KSamplerSelect",
+      "pos": [
+        1165,
+        0
+      ],
+      "size": [
+        250,
+        60
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "localized_name": "SAMPLER",
+          "name": "SAMPLER",
+          "type": "SAMPLER",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSamplerSelect"
+      },
+      "widgets_values": [
+        "euler"
+      ]
+    },
+    {
+      "id": 64,
+      "type": "SamplerCustomAdvanced",
+      "pos": [
+        1165,
+        297
+      ],
+      "size": [
+        250,
+        157
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "noise",
+          "name": "noise",
+          "type": "NOISE",
+          "link": 3
+        },
+        {
+          "localized_name": "guider",
+          "name": "guider",
+          "type": "GUIDER",
+          "link": 4
+        },
+        {
+          "localized_name": "sampler",
+          "name": "sampler",
+          "type": "SAMPLER",
+          "link": 5
+        },
+        {
+          "localized_name": "sigmas",
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 6
+        },
+        {
+          "localized_name": "latent_image",
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "output",
+          "name": "output",
+          "type": "LATENT",
+          "links": [
+            8
+          ]
+        },
+        {
+          "localized_name": "denoised_output",
+          "name": "denoised_output",
+          "type": "LATENT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SamplerCustomAdvanced"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 65,
+      "type": "VAEDecode",
+      "pos": [
+        1165,
+        520
+      ],
+      "size": [
+        250,
+        64
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "samples",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 8
+        },
+        {
+          "localized_name": "vae",
+          "name": "vae",
+          "type": "VAE",
+          "link": 9
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": [
+            17
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 66,
+      "type": "EmptyFlux2LatentImage",
+      "pos": [
+        860,
+        174
+      ],
+      "size": [
+        250,
+        108
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 15
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 16
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "LATENT",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EmptyFlux2LatentImage"
+      },
+      "widgets_values": [
+        768,
+        1024,
+        1
+      ]
+    },
+    {
+      "id": 68,
+      "type": "PrimitiveInt",
+      "pos": [
+        0,
+        580
+      ],
+      "size": [
+        158,
+        70
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "localized_name": "INT",
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            13,
+            15
+          ]
+        }
+      ],
+      "title": "成图宽度",
+      "properties": {
+        "Node name for S&R": "PrimitiveInt"
+      },
+      "widgets_values": [
+        768,
+        "fixed"
+      ]
+    },
+    {
+      "id": 69,
+      "type": "PrimitiveInt",
+      "pos": [
+        182,
+        580
+      ],
+      "size": [
+        158,
+        70
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "localized_name": "INT",
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            14,
+            16
+          ]
+        }
+      ],
+      "title": "成图高度",
+      "properties": {
+        "Node name for S&R": "PrimitiveInt"
+      },
+      "widgets_values": [
+        1024,
+        "fixed"
+      ]
+    },
+    {
+      "id": 73,
+      "type": "RandomNoise",
+      "pos": [
+        0,
+        680
+      ],
+      "size": [
+        340,
+        80
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "localized_name": "NOISE",
+          "name": "NOISE",
+          "type": "NOISE",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "RandomNoise"
+      },
+      "widgets_values": [
+        291731,
+        "fixed"
+      ],
+      "title": "采样种子"
+    },
+    {
+      "id": 70,
+      "type": "UNETLoader",
+      "pos": [
+        0,
+        240
+      ],
+      "size": [
+        340,
+        85
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "localized_name": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UNETLoader"
+      },
+      "widgets_values": [
+        "flux-2-klein-4b-fp8.safetensors",
+        "default"
+      ]
+    },
+    {
+      "id": 71,
+      "type": "CLIPLoader",
+      "pos": [
+        0,
+        355
+      ],
+      "size": [
+        340,
+        104
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "localized_name": "CLIP",
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            10
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": [
+        "qwen_3_4b_fp4_flux2.safetensors",
+        "flux2",
+        "default"
+      ]
+    },
+    {
+      "id": 72,
+      "type": "VAELoader",
+      "pos": [
+        0,
+        490
+      ],
+      "size": [
+        340,
+        60
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "localized_name": "VAE",
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "flux2-vae.safetensors"
+      ]
+    },
+    {
+      "id": 63,
+      "type": "CFGGuider",
+      "pos": [
+        1165,
+        118
+      ],
+      "size": [
+        250,
+        111
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        },
+        {
+          "localized_name": "positive",
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 2
+        },
+        {
+          "localized_name": "negative",
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 12
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "GUIDER",
+          "name": "GUIDER",
+          "type": "GUIDER",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CFGGuider"
+      },
+      "widgets_values": [
+        1
+      ]
+    },
+    {
+      "id": 76,
+      "type": "ConditioningZeroOut",
+      "pos": [
+        390,
+        295
+      ],
+      "size": [
+        420,
+        64
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "conditioning",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "CONDITIONING",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            12
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ConditioningZeroOut"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 74,
+      "type": "CLIPTextEncode",
+      "pos": [
+        390,
+        0
+      ],
+      "size": [
+        420,
+        230
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "clip",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 10
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "CONDITIONING",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "slot_index": 0,
+          "links": [
+            2,
+            11
+          ]
+        }
+      ],
+      "title": "角色外观与定妆提示词",
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "widgets_values": [
+        "A cinematic character reference portrait of a fictional adult Chinese scholar in the late Ming period. Oval face, straight brows, fine eyes, short neatly trimmed mustache, black hair in a topknot. He wears a plain indigo cross-collar robe. One person, waist-up, three-quarter view, eyes clearly visible, neutral expression, softly lit muted ink-grey studio background. Historically grounded fabrics, realistic skin and woven cloth. The entire topknot and shoulders fit inside the frame. Clean image without lettering."
+      ],
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 62,
+      "type": "Flux2Scheduler",
+      "pos": [
+        860,
+        0
+      ],
+      "size": [
+        250,
+        133
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 13
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 14
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "SIGMAS",
+          "name": "SIGMAS",
+          "type": "SIGMAS",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "Flux2Scheduler"
+      },
+      "widgets_values": [
+        4,
+        768,
+        1024
+      ]
+    },
+    {
+      "id": 78,
+      "type": "SaveImage",
+      "pos": [
+        1470,
+        0
+      ],
+      "size": [
+        450,
+        582
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 17
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "NovelLibrary/Klein_Portrait"
+      ]
+    },
+    {
+      "id": 200,
+      "type": "MarkdownNote",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        340,
+        195
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "MarkdownNote"
+      },
+      "widgets_values": [
+        "### 小说角色 · 定妆照\n\n把人物身份、时代、面部特征和基础服装填进提示词。默认 768×1024。选定满意的图后，把它用作后续换装的参考。制作宽幅封面时调整宽高和提示词。\n\n出图保存在 ComfyUI 的 output/NovelLibrary。"
+      ],
+      "color": "#222",
+      "bgcolor": "#000",
+      "title": "使用方法"
+    }
+  ],
+  "links": [
+    [
+      1,
+      70,
+      0,
+      63,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      74,
+      0,
+      63,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      3,
+      73,
+      0,
+      64,
+      0,
+      "NOISE"
+    ],
+    [
+      4,
+      63,
+      0,
+      64,
+      1,
+      "GUIDER"
+    ],
+    [
+      5,
+      61,
+      0,
+      64,
+      2,
+      "SAMPLER"
+    ],
+    [
+      6,
+      62,
+      0,
+      64,
+      3,
+      "SIGMAS"
+    ],
+    [
+      7,
+      66,
+      0,
+      64,
+      4,
+      "LATENT"
+    ],
+    [
+      8,
+      64,
+      0,
+      65,
+      0,
+      "LATENT"
+    ],
+    [
+      9,
+      72,
+      0,
+      65,
+      1,
+      "VAE"
+    ],
+    [
+      10,
+      71,
+      0,
+      74,
+      0,
+      "CLIP"
+    ],
+    [
+      11,
+      74,
+      0,
+      76,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      12,
+      76,
+      0,
+      63,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      13,
+      68,
+      0,
+      62,
+      0,
+      "INT"
+    ],
+    [
+      14,
+      69,
+      0,
+      62,
+      1,
+      "INT"
+    ],
+    [
+      15,
+      68,
+      0,
+      66,
+      0,
+      "INT"
+    ],
+    [
+      16,
+      69,
+      0,
+      66,
+      1,
+      "INT"
+    ],
+    [
+      17,
+      65,
+      0,
+      78,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.64,
+      "offset": [
+        60,
+        65
+      ]
+    }
+  },
+  "version": 0.4
+}

@@ -1,0 +1,71 @@
+/* ==========================================================================
+   tokens-relation.css —— 关系页领域令牌（必须与 tokens.css 一起加载）
+   --------------------------------------------------------------------------
+   规矩同 tokens.css：关系页只许引用令牌，不许出现 #hex / 裸 rgba。
+   语义色只给「关系类型」，阵营走 8 色色板循环，二者不许混用。
+   渲染单文件时由 relation/render.py 与 tokens.css 一起内联。
+   ========================================================================== */
+
+:root {
+  /* ---------- 关系语义色（唯一映射：4 类 + none） ---------- */
+  --rel-clan:  #f3dfc1;   /* 亲缘宗族 */
+  --rel-ally:  #5E9EFF;   /* 同盟师友 */
+  --rel-love:  #f472b6;   /* 婚恋 */
+  --rel-rival: #f87171;   /* 敌对反目 */
+  --rel-none:  rgba(255, 255, 255, 0.16);
+
+  /* ---------- 阵营色板（8 色循环，节点与图例用） ----------
+     矿物色：低饱和、与黑金同族，避免霓虹与糖果色。
+     fill 是压暗后的填充色，edge 是原色描边：节点像被灯照亮而不是彩色圆点。 */
+  --palette-0: color-mix(in srgb, #a8873f 70%, var(--bg-deep));
+  --palette-1: color-mix(in srgb, #6b8cae 70%, var(--bg-deep));
+  --palette-2: color-mix(in srgb, #a67c8e 70%, var(--bg-deep));
+  --palette-3: color-mix(in srgb, #5f9ea0 70%, var(--bg-deep));
+  --palette-4: color-mix(in srgb, #8a7fb5 70%, var(--bg-deep));
+  --palette-5: color-mix(in srgb, #c08a4e 70%, var(--bg-deep));
+  --palette-6: color-mix(in srgb, #7d8a99 70%, var(--bg-deep));
+  --palette-7: color-mix(in srgb, #a8604f 70%, var(--bg-deep));
+
+  --palette-0-edge: #a8873f;
+  --palette-1-edge: #6b8cae;
+  --palette-2-edge: #a67c8e;
+  --palette-3-edge: #5f9ea0;
+  --palette-4-edge: #8a7fb5;
+  --palette-5-edge: #c08a4e;
+  --palette-6-edge: #7d8a99;
+  --palette-7-edge: #a8604f;
+
+  /* ---------- 画布 ---------- */
+  --canvas-bg:   var(--bg-deep);
+  --canvas-halo: var(--bg-root);              /* SVG 文字描边色，必须等于画布底色 */
+  --node-dim:    var(--surface-1);
+  --node-ring:   rgba(255, 255, 255, 0.45);
+  --pill-bg:     #0d111b;
+  --accent-container: color-mix(in srgb, var(--gold) 16%, transparent);
+
+  /* ---------- 生产模板沿用的语义别名，统一指向 tokens.css ---------- */
+  --on-surface:         var(--text-main);
+  --on-surface-variant: var(--text-sub);
+  --stroke-default:     var(--border-subtle);
+  --outline:            rgba(255, 255, 255, 0.45);
+  --surface-bright:     var(--surface-1);
+  --surface-dim:        var(--surface-1);
+
+  /* ---------- 氛围：灯下世界（一盏灯照出世界，粒子只做浮尘） ---------- */
+  --lamp-glow: radial-gradient(1200px 620px at 50% -14%,
+                color-mix(in srgb, var(--lamp) 13%, transparent), transparent 64%);
+  --mist-glow: radial-gradient(920px 540px at 50% 112%,
+                color-mix(in srgb, var(--sky-bottom) 38%, transparent), transparent 70%);
+  --canvas-vignette: radial-gradient(closest-side at 50% 46%,
+                transparent 58%, rgba(0, 0, 0, 0.55) 100%);
+
+  /* ---------- 档案卡（剧照卡片，不是霓虹命牌） ---------- */
+  --dossier-w: 340px;
+  --portrait-w: 92px;
+
+  /* ---------- 加工中心同源：液态毛玻璃卡描边 ---------- */
+  --card-border: rgba(212, 180, 131, 0.18);
+
+  /* ---------- 时间轴 ---------- */
+  --timeline-h: 56px;
+}

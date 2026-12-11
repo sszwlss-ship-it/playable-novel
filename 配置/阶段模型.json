@@ -1,0 +1,7 @@
+{
+  "_comment": "按工序指定模型档案；空字符串表示沿用服务实际加载的模型。需设置 NOVEL_STAGE_MODELS=1 才启用自动切档，改完重启网页服务。",
+  "recap": "gemma12b",
+  "graph": "qwen4_35b",
+  "dossier": "qwen4_35b",
+  "tag": "qwen4_35b"
+}

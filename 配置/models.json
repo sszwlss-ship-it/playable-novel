@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "profiles": {
+    "gemma12b": {
+      "label": "Gemma 4 12B",
+      "model": "models/gemma12b.gguf",
+      "draft": "models/gemma12b-draft.gguf",
+      "download": {"manual": true, "file": "models/gemma12b.gguf", "url": "", "sha256": ""},
+      "context": 131072,
+      "context_note": "元数据上限 262144 tokens；配置 128K，显存占用以实测为准",
+      "native_context": 262144,
+      "max_chunk_chars": 45000,
+      "prompt": "解说_12B.txt"
+    },
+    "qwen14b": {
+      "label": "Qwen 3 14B",
+      "model": "models/qwen14b.gguf",
+      "draft": null,
+      "download": {"manual": true, "file": "models/qwen14b.gguf", "url": "", "sha256": ""},
+      "context": 40960,
+      "context_note": "元数据上限 40960 tokens；配置 40K，显存占用待实测",
+      "native_context": 40960,
+      "max_chunk_chars": 22000,
+      "prompt": "解说_12B.txt"
+    },
+    "qwen35_9b": {
+      "label": "Qwen 3.5 9B",
+      "model": "models/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf",
+      "draft": null,
+      "download": {"manual": false, "file": "models/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf", "url": "https://huggingface.co/HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf", "sha256": "2ca636d9e81d3d23ca9b60c234fe185d30ec082eeba69ce770fdb0c76559a4f5"},
+      "context": 131072,
+      "context_note": "元数据上限 262144 tokens；配置 128K，显存占用待实测",
+      "native_context": 262144,
+      "max_chunk_chars": 45000,
+      "prompt": "解说_12B.txt"
+    },
+    "gemma4e4b": {
+      "label": "Gemma 4 E4B",
+      "model": "models/gemma4e4b.gguf",
+      "draft": null,
+      "download": {"manual": true, "file": "models/gemma4e4b.gguf", "url": "", "sha256": ""},
+      "context": 131072,
+      "context_note": "元数据上限 131072 tokens；配置 128K，显存占用待实测",
+      "native_context": 131072,
+      "max_chunk_chars": 40000,
+      "prompt": "解说_12B.txt"
+    },
+    "gemma26b": {
+      "label": "Gemma 4 26B（重）",
+      "model": "models/gemma26b.gguf",
+      "draft": null,
+      "download": {"manual": true, "file": "models/gemma26b.gguf", "url": "", "sha256": ""},
+      "context": 65536,
+      "context_note": "元数据上限 262144 tokens；配置 64K，部分层使用 CPU，待实测",
+      "native_context": 262144,
+      "gpu_layers": 16,
+      "max_chunk_chars": 28000,
+      "prompt": "解说_12B.txt"
+    },
+    "qwen36_35b": {
+      "label": "Qwen 3.6 35B（重）",
+      "model": "models/qwen36_35b.gguf",
+      "draft": null,
+      "download": {"manual": true, "file": "models/qwen36_35b.gguf", "url": "", "sha256": ""},
+      "context": 65536,
+      "context_note": "元数据上限 262144 tokens；配置 64K，部分层使用 CPU，待实测",
+      "native_context": 262144,
+      "gpu_layers": "auto",
+      "fit": true,
+      "cache_type_k": "q4_0",
+      "cache_type_v": "q4_0",
+      "batch": 512,
+      "ubatch": 128,
+      "max_chunk_chars": 28000,
+      "prompt": "解说_12B_长版.txt"
+    },
+    "qwen4_35b": {
+      "label": "Qwen 4 35B A3B（重）",
+      "model": "models/qwen4_35b.gguf",
+      "mmproj": "models/qwen4_35b-mmproj.gguf",
+      "vision_context": 65536,
+      "draft": null,
+      "download": {"manual": true, "file": "models/qwen4_35b.gguf", "url": "", "sha256": ""},
+      "backend": "runtime/llama",
+      "context": 262144,
+      "context_note": "原生 1M；256K 是实测甜点：21.7 tok/s、显存 14.5GB。本仓对照：关系 256K 命中 8/13，32K 只有 4/13；解说各档耗时差约 10-18%，质量波动主要来自字数预算",
+      "native_context": 1048576,
+      "gpu_layers": 99,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
+      "n_cpu_moe": 38,
+      "moe_cache_mib": 4096,
+      "threads": 16,
+      "lazy_mode": "auto",
+      "reasoning_off": "budget",
+      "batch": 2048,
+      "ubatch": 512,
+      "max_chunk_chars": 45000,
+      "prompt": "解说_12B.txt"
+    }
+  }
+}

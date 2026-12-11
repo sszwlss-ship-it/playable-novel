@@ -1,0 +1,314 @@
+/* ==========================================================================
+   tokens.css —— 全项目唯一的设计令牌定义
+   --------------------------------------------------------------------------
+   规矩：
+   1. 任何颜色、间距、字号、圆角、阴影、动效，只能从这里取，禁止在页面里硬编码
+   2. 新增令牌先改这个文件，再改 文档/交互与视觉规范-v1.md
+   3. 页面里只允许出现 var(--xxx)，不允许出现 #hex 或裸 px（字号/圆角/线宽除外）
+
+   配套文档：文档/交互与视觉规范-v1.md
+   ========================================================================== */
+
+/* 思源宋体子集（2900 字，来源与许可见 assets/VENDOR.md §3）。
+   family 名沿用令牌里的 "Noto Serif CJK SC"，所以 --font-serif 不用改。 */
+@font-face {
+  font-family: "Noto Serif CJK SC";
+  src: url("./vendor/fonts/NotoSerifSC-subset-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Serif CJK SC";
+  src: url("./vendor/fonts/NotoSerifSC-subset-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- 底色 ---------- */
+  --bg-root:  #080b12;   /* 页面底色 */
+  --bg-deep:  #060910;   /* 更深一层：图片容器、代码块、日志框 */
+  --bg-paper: #0d0f14;   /* 阅读器纸张，比 root 稍暖 */
+  --bg-modal: #0b0f19;   /* 弹窗底 */
+  --bg-toast: #0c101b;   /* Toast 底 */
+  --white:    #ffffff;
+
+  /* 半透明色阶一律用 color-mix() 从下面这些基色派生，不再新增令牌：
+       color-mix(in srgb, var(--gold) 8%, transparent)
+     这是 CSS 标准函数，比维护一套 --gold-a08/--gold-a16 的透明度令牌更省。
+     唯一例外：box-shadow / text-shadow 里的 rgba(0,0,0,x) 允许字面量。 */
+
+  /* ---------- 表面 ---------- */
+  --surface-1: rgba(255, 255, 255, 0.07);   /* 卡片（实测：四页一致） */
+  --surface-2: rgba(255, 255, 255, 0.09);   /* 卡片悬停 / 内嵌块 */
+  --surface-3: rgba(255, 255, 255, 0.13);   /* 高亮行 / 选中项 */
+
+  /* ---------- 描边 ---------- */
+  --border-gold:        rgba(212, 180, 131, 0.18);
+  --border-gold-strong: rgba(212, 180, 131, 0.55);
+  --border-subtle:      rgba(255, 255, 255, 0.10);
+
+  /* ---------- 主色 ---------- */
+  --gold:       #d4b483;
+  --gold-light: #f3dfc1;
+  --blue:       #5E9EFF;
+  --amber:      #fbbf24;
+  --red:        #f87171;
+  --purple:     #a78bfa;
+
+  /* ---------- 场景层（开场动画 / 世界页专用） ---------- */
+  --bg-void:     #000000;   /* 开场纯黑底：粒子与点云的舞台 */
+  --sky-top:     #0c1a22;   /* 世界页天空顶：暮色深青 */
+  --sky-bottom:  #1e4a55;   /* 世界页天空底：近地平线偏亮 */
+  --mist:        #b9c2cc;   /* 云雾白 */
+  --ridge:       #4a5058;   /* 远山青灰 */
+  --lamp:        #ffb765;   /* 灯火暖色：灯笼、门洞、粒子高光 */
+  --point-dim:   #6f5a3c;   /* 点云暗部：粒子未受光时的底色 */
+
+  /* ---------- 文字 ---------- */
+  --text-main:    rgba(255, 255, 255, 0.93);
+  --text-sub:     rgba(255, 255, 255, 0.60);
+  --text-muted:   rgba(255, 255, 255, 0.38);
+  --text-inverse: #080b12;
+
+  /* 阅读器专用：更柔和的"纸感"阶，不是割裂，是刻意的安静 */
+  --text-prose:   rgba(255, 255, 255, 0.88);  /* 正文 */
+  --text-ui-main: rgba(255, 255, 255, 0.90);  /* 阅读器界面主字 */
+  --text-ui-sub:  rgba(255, 255, 255, 0.54);
+  --text-ui-muted: rgba(255, 255, 255, 0.34);
+
+  /* 加工中心"排队/未开始"专用（比 muted 更淡） */
+  --text-queued:  rgba(255, 255, 255, 0.45);
+  --text-pending: rgba(255, 255, 255, 0.28);
+
+  /* ---------- 氛围（每本书自己的色，由 JS 写到 :root） ---------- */
+  --aura-primary:   rgba(212, 180, 131, 0.22);
+  --aura-secondary: rgba(94, 158, 255, 0.14);
+  --accent-glow:    #d4b483;
+
+  /* ---------- 字体 ---------- */
+  /* ---------- 字体三层分工（v2 新增，评审结论：全站单一宋体导致层级扁平） ----------
+     serif  只给「书的内容」：书名、章节名、人物名、正文 —— 文学性与仪式感
+     sans   给「工具的界面」：按钮、标签、表单、导航、状态胶囊 —— 可点击信号
+     mono   给「精确的数字」：编号、时间、分数、路径 —— 防抖动
+     分工一旦定下，页面里不许再出现 font-family 字面量，一律 var()。 */
+  --font-serif: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC",
+                "STSong", "SimSun", serif;
+  /* UI 无衬线栈刻意把系统黑体排在前面：零网络依赖、零 subset 维护成本，
+     Win 的 Microsoft YaHei / macOS 的 PingFang 都是各自平台的优质黑体。 */
+  --font-sans:  "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
+                "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC",
+                "Source Han Sans SC", system-ui, sans-serif;
+  --font-mono:  "Cascadia Mono", "Consolas", "SF Mono", "Menlo", monospace;
+
+  /* 语义别名：页面按用途取，不按字体取。新代码一律用这两个。 */
+  --font-content: var(--font-serif);   /* 内容层 */
+  --font-ui:      var(--font-sans);    /* 界面层 */
+
+  /* ---------- 字阶（9 级，按实测收敛，不许再自创） ---------- */
+  --fs-display: 56px;   /* 开场巨幕、世界总览书名 */
+  --fs-h1:      26px;   /* 页面主标题 */
+  --fs-h2:      20px;   /* 区块标题（实测 section-title 20px） */
+  --fs-h3:      17px;   /* 小节标题、人物名 */
+  --fs-body:    15px;   /* 常规正文 */
+  --fs-md:      13px;   /* 次要正文、步进器数字 */
+  --fs-sm:      12px;   /* 按钮、标签、表单、Toast（实测全部 12px） */
+  --fs-xs:      11px;   /* 元信息、状态胶囊、角标 */
+  --fs-micro:   10px;   /* 极小标注、书脊号 */
+
+  --lh-display: 1.05;
+  --lh-h1:      1.2;
+  --lh-h2:      1.3;
+  --lh-h3:      1.4;
+  --lh-body:    1.6;
+  --lh-sm:      1.5;
+  --lh-tight:   1.3;
+  --ls-narrow:  0.04em;  /* 按钮、标签的字距 */
+  --ls-wide:    0.08em;  /* 衬线标题的字距（实测 section-title 用这个） */
+  --ls-ultra:   0.2em;   /* 全大写小标签 */
+
+  /* ---------- 间距（4px 基数） ---------- */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  20px;
+  --sp-6:  24px;
+  --sp-8:  32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-20: 80px;
+
+  /* ---------- 圆角 ---------- */
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   20px;
+  --radius-pill: 999px;
+
+  /* ---------- 阴影 ---------- */
+  --shadow-card:  0 14px 34px -10px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-hover: 0 28px 64px -12px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  --shadow-modal: 0 28px 70px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  /* ---------- 动效 ---------- */
+  --ease:        cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --dur-fast:    120ms;
+  --dur-base:    220ms;
+  --dur-slow:    360ms;
+
+  /* ---------- 尺寸 ---------- */
+  --btn-h-sm:  28px;
+  --btn-h-md:  36px;   /* 实测：btn-blue-solid / btn-gold-outline 36px */
+  --btn-h-lg:  38px;   /* 实测：设置页 maint-btn 38px */
+  --bar-main:  64px;   /* 主导航 */
+  --bar-inner: 56px;   /* 内页顶栏 */
+  --w-wide:    1440px;
+  --w-mid:     980px;
+  --w-narrow:  720px;
+
+  /* ---------- 层级（不许自创数值） ---------- */
+  --z-bg:      0;
+  --z-content: 10;
+  --z-card:    20;
+  --z-bar:     30;
+  --z-side:    40;
+  --z-mask:    50;
+  --z-modal:   60;
+  --z-toast:   70;
+  --z-loading: 80;
+
+  /* ---------- 七状态色（唯一映射，别处只许引用） ---------- */
+  --state-completed:      var(--gold);
+  --state-running:        var(--blue);
+  --state-queued:         var(--text-muted);
+  --state-pending:        var(--text-muted);
+  --state-failed:         var(--red);
+  --state-partial_failed: var(--amber);
+  --state-stale:          var(--purple);
+}
+
+/* ==========================================================================
+   基础重置
+   ========================================================================== */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-root);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4, p, figure, blockquote { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+input, textarea, select { font: inherit; color: inherit; }
+img { display: block; max-width: 100%; }
+
+/* ==========================================================================
+   字体分层（v2 新增）
+   --------------------------------------------------------------------------
+   评审问题：全站只有宋体，按钮/标签/数字和书名长得一样，层级只能靠字号区分，
+   「可点击」的信号消失。
+   规则：内容用宋体，界面用黑体，数字用等宽。三类互不越界。
+   ========================================================================== */
+
+/* 内容层：书名、章节名、人物名、引用 —— 保留宋体的书卷气 */
+h1, h2, h3, h4,
+.font-editorial,
+.font-serif,
+.serif,
+blockquote {
+  font-family: var(--font-content);
+}
+
+/* 界面层：按钮、表单、导航、状态胶囊 —— 黑体给出「这是控件」的信号 */
+button,
+input, textarea, select,
+label,
+nav, header, footer,
+.badge, .chip, .pill, .tag, .capsule,
+.btn, .seg-btn, .gold-switch,
+.toast {
+  font-family: var(--font-ui);
+}
+
+/* 数字层：等宽 + tabular-nums，防进度跳动 */
+.num, .time, .score, .path, .log,
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 全大写英文小标签（VOL. I / CODEX SPOTLIGHT 这类装饰性卷标）：
+   黑体 + 宽字距，比宋体更像「标签」而不是「正文」。 */
+.caps, .overline, .vol-label {
+  font-family: var(--font-ui);
+  letter-spacing: var(--ls-ultra);
+  text-transform: uppercase;
+}
+a { color: inherit; text-decoration: none; }
+
+/* 数字一律等宽，防抖动 */
+.num,
+.time,
+.score,
+.path,
+.log { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ==========================================================================
+   工具类（只保留这几种，不要扩充成新的 Tailwind）
+   ========================================================================== */
+
+.serif  { font-family: var(--font-serif); }
+.mono   { font-family: var(--font-mono); }
+.muted  { color: var(--text-sub); }
+.dim    { color: var(--text-muted); }
+.nowrap { white-space: nowrap; }
+.hidden { display: none !important; }
+
+.w-wide   { max-width: var(--w-wide);   margin-inline: auto; }
+.w-mid    { max-width: var(--w-mid);    margin-inline: auto; }
+.w-narrow { max-width: var(--w-narrow); margin-inline: auto; }
+
+/* 隐藏滚动条但保留键盘可达 */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* 焦点可见，全站统一 */
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ==========================================================================
+   减少动效
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

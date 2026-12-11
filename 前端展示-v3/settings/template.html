@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设置 · v3 试点</title>
+<style>
+/*__FONT_FACES__*/
+/*__TOKENS__*/
+/*__COMPONENTS__*/
+
+  body {
+    background: var(--lamp-glow), var(--mist-glow), var(--bg-root);
+    background-attachment: fixed;
+  }
+  .set-shell {
+    max-width: 980px; margin: 0 auto;
+    padding: var(--sp-6) var(--sp-5) var(--sp-12);
+    display: flex; flex-direction: column; gap: var(--sp-5);
+  }
+  .hud { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); }
+  .hud-brand { display: flex; flex-direction: column; gap: 6px; }
+  .hud .section-title { font-size: var(--fs-h1); line-height: var(--lh-h1); }
+
+  .set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+  .panel { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-5); }
+  .set-desc { font-size: var(--fs-sm); color: var(--text-sub); line-height: 1.7; }
+  .set-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+  .set-row label { font-size: var(--fs-sm); color: var(--text-sub); }
+  .set-range { flex: 1 1 180px; min-width: 140px; accent-color: var(--gold); }
+  .set-val { font-size: var(--fs-md); color: var(--text-main); font-variant-numeric: tabular-nums; }
+  .set-note { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.6; }
+  .set-json {
+    margin: 0; padding: var(--sp-3); border-radius: var(--radius-sm);
+    background: var(--bg-deep); border: 1px solid var(--border-subtle);
+    font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-sub);
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .chip-btn.is-active { background: var(--accent-container); border-color: var(--border-gold-strong); color: var(--gold-light); }
+
+  @media (max-width: 900px) {
+    .set-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="set-shell">
+  <header class="hud">
+    <div class="hud-brand">
+      <p class="section-eyebrow">Settings · 阅读与界面偏好</p>
+      <h1 class="section-title">设置</h1>
+      <p class="section-sub">偏好写在浏览器本地存储里，关系页与世界页打开时读取。改完刷新对应页面即可生效。</p>
+    </div>
+  </header>
+
+  <main class="set-grid">
+    <section class="panel card">
+      <h2 class="section-title">阅读进度 · 防剧透</h2>
+      <p class="set-desc">关系页只画你已读到的幕。没读到的幕不画关系，也不暴露谁已经退场。</p>
+      <div class="set-row">
+        <label for="pref-read">读到</label>
+        <input type="range" class="set-range" id="pref-read" min="-1" max="7" step="1" value="-1">
+        <span class="set-val" id="pref-read-val">全部展开</span>
+      </div>
+      <p class="set-note" id="pref-read-note"></p>
+    </section>
+
+    <section class="panel card">
+      <h2 class="section-title">界面音效</h2>
+      <p class="set-desc">切幕、选中人物、聚焦关系组时播放五声音阶短音。默认关闭，不打扰阅读。</p>
+      <div class="set-row">
+        <button type="button" class="btn btn-outline btn-sm" id="pref-sound" aria-pressed="false">已关闭</button>
+        <button type="button" class="btn btn-outline btn-sm" id="pref-sound-test">试听</button>
+      </div>
+      <p class="set-note">五声音阶：宫 261.6 · 商 293.7 · 角 329.6 · 徵 392 · 羽 440 Hz</p>
+    </section>
+
+    <section class="panel card">
+      <h2 class="section-title">示例数据</h2>
+      <p class="set-desc">真实数据稀疏时，用结构一致的示例世界看理想形态：8 个势力、6 幕、40 位人物。</p>
+      <div class="set-row">
+        <a class="btn btn-outline btn-sm" href="../relation/out/_示例世界.html">示例关系页</a>
+        <a class="btn btn-outline btn-sm" href="../world/out/_示例世界.html">示例世界页</a>
+      </div>
+    </section>
+
+    <section class="panel card">
+      <h2 class="section-title">当前偏好</h2>
+      <pre class="set-json" id="pref-dump"></pre>
+      <div class="set-row">
+        <button type="button" class="btn btn-outline btn-sm" id="pref-reset">恢复默认</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "v3-codex-prefs";
+  var readRange = document.getElementById("pref-read");
+  var readVal = document.getElementById("pref-read-val");
+  var readNote = document.getElementById("pref-read-note");
+  var soundBtn = document.getElementById("pref-sound");
+  var soundTest = document.getElementById("pref-sound-test");
+  var dump = document.getElementById("pref-dump");
+  var resetBtn = document.getElementById("pref-reset");
+
+  function load() {
+    try {
+      var s = localStorage.getItem(KEY);
+      if (s) {
+        var o = JSON.parse(s) || {};
+        return {
+          read: typeof o.read === "number" ? o.read : -1,
+          sound: !!o.sound
+        };
+      }
+    } catch (e) {}
+    return { read: -1, sound: false };
+  }
+
+  function save(p) {
+    try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
+    paint(p);
+  }
+
+  function paint(p) {
+    readRange.value = String(p.read);
+    readVal.textContent = p.read < 0 ? "全部展开" : "第 " + (p.read + 1) + " 幕";
+    readNote.textContent = p.read < 0
+      ? "关系页会显示所有幕的关系。"
+      : "关系页只显示到第 " + (p.read + 1) + " 幕，之后的幕关系折叠、人物仍显示。超过本书幕数时按最后一幕处理。";
+    soundBtn.textContent = p.sound ? "已开启" : "已关闭";
+    soundBtn.classList.toggle("is-active", p.sound);
+    soundBtn.setAttribute("aria-pressed", String(p.sound));
+    dump.textContent = JSON.stringify(p, null, 2);
+  }
+
+  // 五声音阶短音，与关系页同一套实现
+  var audioCtx = null;
+  function tone(freq, dur, type, gain) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    var t = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain || 0.05, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.5));
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + (dur || 0.5) + 0.05);
+  }
+
+  var prefs = load();
+  paint(prefs);
+
+  readRange.addEventListener("input", function () {
+    prefs.read = Number(readRange.value);
+    save(prefs);
+  });
+
+  soundBtn.addEventListener("click", function () {
+    prefs.sound = !prefs.sound;
+    save(prefs);
+    if (prefs.sound) tone(392, 0.5, "sine", 0.05);
+  });
+
+  soundTest.addEventListener("click", function () {
+    [261.63, 293.66, 329.63, 392, 440].forEach(function (f, i) {
+      setTimeout(function () { tone(f, 0.45, "sine", 0.05); }, i * 180);
+    });
+  });
+
+  resetBtn.addEventListener("click", function () {
+    prefs = { read: -1, sound: false };
+    save(prefs);
+  });
+})();
+</script>
+</body>
+</html>

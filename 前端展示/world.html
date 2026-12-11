@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>世界 · 穿书</title>
+  <link rel="stylesheet" href="./assets/tokens.css" />
+  <link rel="stylesheet" href="./assets/components.css" />
+  <style>
+    [hidden] { display: none !important; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg-void);
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: var(--z-bg);
+    }
+
+    /* ---------- 世界页叠层 ---------- */
+    .stage-ui { position: fixed; inset: 0; z-index: var(--z-bar); pointer-events: none; }
+    .stage-ui > * { pointer-events: auto; }
+
+    .world-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--bar-inner);
+      display: flex;
+      align-items: center;
+      gap: var(--sp-4);
+      padding: 0 var(--sp-6);
+      background: linear-gradient(180deg,
+        color-mix(in srgb, var(--bg-root) 88%, transparent),
+        color-mix(in srgb, var(--bg-root) 36%, transparent));
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border-bottom: 1px solid var(--border-gold);
+      z-index: var(--z-bar);
+    }
+
+    .world-title {
+      flex: 1;
+      margin: 0;
+      text-align: center;
+      font-family: var(--font-serif);
+      font-size: var(--fs-h2);
+      letter-spacing: var(--ls-wide);
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .world-actions { display: flex; align-items: center; gap: var(--sp-2); }
+
+    .fictional-badge {
+      font-size: var(--fs-micro);
+      letter-spacing: var(--ls-ultra);
+      color: var(--gold);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-pill);
+      padding: 0 var(--sp-2);
+      white-space: nowrap;
+    }
+
+    /* 热点：真实按钮，位置由 JS 每帧用 transform 给 */
+    .hotspot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: transparent;
+      cursor: pointer;
+    }
+
+    .hotspot:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+      border-radius: var(--radius-sm);
+    }
+
+    .hotspot-label {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: var(--sp-1) var(--sp-3);
+      border-radius: var(--radius-pill);
+      background: color-mix(in srgb, var(--bg-root) 82%, transparent);
+      border: 1px solid var(--border-gold);
+      color: var(--text-main);
+      font-size: var(--fs-xs);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity var(--dur-base) var(--ease);
+      pointer-events: none;
+    }
+
+    .hotspot:hover .hotspot-label,
+    .hotspot:focus-visible .hotspot-label { opacity: 1; }
+
+    /* ---------- 底部船坞：幕时间线 + 人物轨道 ---------- */
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+      padding: var(--sp-6) var(--sp-6) var(--sp-4);
+      background: linear-gradient(0deg,
+        color-mix(in srgb, var(--bg-void) 92%, transparent),
+        transparent);
+    }
+
+    .dock-row { display: flex; justify-content: center; gap: var(--sp-2); }
+
+    .stage-brick {
+      width: 100px;
+      height: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--sp-1);
+      border-radius: var(--radius-md);
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-sub);
+      font-size: var(--fs-xs);
+      transition: transform var(--dur-base) var(--ease), border-color var(--dur-base) var(--ease);
+    }
+
+    .stage-brick:hover { transform: translateY(-4px); }
+    .stage-brick[aria-selected="true"] { border-color: var(--border-gold-strong); color: var(--gold); }
+
+    /* 天气意象：全部用 CSS 画，不引图 */
+    .wx { width: 28px; height: 16px; display: block; }
+    .wx-sunny { border-radius: var(--radius-pill); background: var(--gold); width: 12px; height: 12px; }
+    .wx-cloudy {
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, var(--mist) 0 60%, transparent 60%);
+      width: 24px;
+      height: 10px;
+    }
+    .wx-rain {
+      background: repeating-linear-gradient(115deg,
+        var(--mist) 0 1px, transparent 1px 5px);
+      width: 24px;
+      height: 14px;
+    }
+    .wx-haze {
+      background: repeating-linear-gradient(0deg,
+        color-mix(in srgb, var(--mist) 60%, transparent) 0 2px, transparent 2px 5px);
+      width: 24px;
+      height: 12px;
+    }
+    .wx-snow {
+      background: radial-gradient(circle at 25% 30%, var(--mist) 0 2px, transparent 2px),
+                  radial-gradient(circle at 70% 60%, var(--mist) 0 2px, transparent 2px),
+                  radial-gradient(circle at 45% 85%, var(--mist) 0 2px, transparent 2px);
+      width: 24px;
+      height: 14px;
+    }
+
+    .cast-card {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      padding: var(--sp-2) var(--sp-3);
+      border-radius: var(--radius-pill);
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: var(--fs-sm);
+      white-space: nowrap;
+      transition: border-color var(--dur-base) var(--ease);
+    }
+
+    .cast-card:hover,
+    .cast-card[aria-pressed="true"] { border-color: var(--border-gold-strong); }
+
+    .cast-avatar {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: var(--text-inverse);
+      font-family: var(--font-serif);
+      font-size: var(--fs-sm);
+    }
+
+    .cast-role { color: var(--text-muted); font-size: var(--fs-xs); }
+
+    .stage-note {
+      align-self: center;
+      max-width: var(--w-mid);
+      padding: var(--sp-2) var(--sp-4);
+      border-radius: var(--radius-md);
+      background: color-mix(in srgb, var(--bg-root) 78%, transparent);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-sub);
+      font-size: var(--fs-sm);
+      text-align: center;
+    }
+
+    /* ---------- 开场叠层（无顶栏） ---------- */
+    .intro-ui { position: fixed; inset: 0; z-index: var(--z-content); pointer-events: none; }
+
+    .intro-skip {
+      position: fixed;
+      right: var(--sp-6);
+      bottom: var(--sp-6);
+      padding: var(--sp-2) var(--sp-3);
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: var(--fs-xs);
+      letter-spacing: var(--ls-wide);
+      opacity: 0.35;
+      pointer-events: auto;
+      transition: opacity var(--dur-base) var(--ease);
+    }
+
+    .intro-skip:hover,
+    .intro-skip:focus-visible { opacity: 0.7; }
+
+    .intro-hint {
+      position: fixed;
+      left: 50%;
+      bottom: var(--sp-16);
+      transform: translateX(-50%);
+      margin: 0;
+      color: var(--text-sub);
+      font-size: var(--fs-sm);
+      letter-spacing: var(--ls-ultra);
+      opacity: 0;
+      transition: opacity var(--dur-slow) var(--ease);
+      white-space: nowrap;
+    }
+
+    .intro-hint.on { opacity: 0.72; }
+
+    /* ---------- 状态层：骨架屏 / 错误 / 提示 ---------- */
+    .state {
+      position: fixed;
+      inset: 0;
+      z-index: var(--z-loading);
+      display: grid;
+      place-items: center;
+      background: var(--bg-void);
+      color: var(--text-sub);
+    }
+
+    .state[hidden] { display: none; }
+
+    .state-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--sp-4);
+      max-width: var(--w-narrow);
+      padding: var(--sp-8);
+      text-align: center;
+    }
+
+    .sk-line {
+      height: 12px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg,
+        var(--surface-1) 0%,
+        var(--surface-3) 50%,
+        var(--surface-1) 100%);
+      background-size: 200% 100%;
+      animation: skShimmer 1.4s linear infinite;
+    }
+
+    @keyframes skShimmer {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+
+    /* ---------- DOM 版世界（无 WebGL / 无素材时） ---------- */
+    .dom-world {
+      position: fixed;
+      inset: 0;
+      z-index: var(--z-content);
+      overflow-y: auto;
+      padding: var(--bar-inner) var(--sp-8) var(--sp-16);
+      background: var(--bg-root);
+    }
+
+    .dom-world[hidden] { display: none; }
+
+    .dom-hero {
+      position: relative;
+      max-width: var(--w-wide);
+      margin: 0 auto var(--sp-8);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border-gold);
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: var(--sp-2);
+      padding: var(--sp-8);
+      background: linear-gradient(135deg, var(--bg-deep), var(--bg-modal));
+    }
+
+    .dom-hero img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.5;
+    }
+
+    .dom-hero > * { position: relative; }
+
+    .dom-hero h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: var(--fs-display);
+      line-height: var(--lh-display);
+      letter-spacing: var(--ls-wide);
+      color: var(--text-main);
+    }
+
+    .dom-section {
+      max-width: var(--w-wide);
+      margin: 0 auto var(--sp-8);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-3);
+    }
+
+    .dom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: var(--sp-4);
+    }
+
+    .dom-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-2);
+      padding: var(--sp-4);
+      border-radius: var(--radius-md);
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      text-align: left;
+    }
+
+    .dom-card img { width: 100%; border-radius: var(--radius-sm); display: block; }
+    .dom-card h3 { margin: 0; font-size: var(--fs-h3); font-family: var(--font-serif); }
+    .dom-card p { margin: 0; color: var(--text-sub); font-size: var(--fs-sm); }
+
+    .empty-note {
+      padding: var(--sp-4);
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-subtle);
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
+    }
+
+    /* ---------- 面板（dialog，平台原语） ---------- */
+    dialog.panel {
+      width: min(880px, 92vw);
+      max-height: 86vh;
+      padding: 0;
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-lg);
+      background: var(--bg-modal);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    dialog.panel::backdrop { background: color-mix(in srgb, var(--bg-void) 72%, transparent); }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-4);
+      padding: var(--sp-4) var(--sp-6);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: var(--fs-h2);
+      letter-spacing: var(--ls-wide);
+    }
+
+    .panel-body {
+      padding: var(--sp-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+      overflow-y: auto;
+      max-height: calc(86vh - 76px);
+    }
+
+    .panel-body img { width: 100%; border-radius: var(--radius-md); display: block; }
+    .panel-body p { margin: 0; color: var(--text-sub); }
+    .panel-body iframe { width: 100%; height: 60vh; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+
+    .event-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+    .event-item { display: flex; gap: var(--sp-3); align-items: baseline; }
+    .event-stage { color: var(--gold); font-size: var(--fs-xs); white-space: nowrap; }
+
+    /* ---------- 调试面板（?debug=1） ---------- */
+    .debug-panel {
+      position: fixed;
+      left: var(--sp-4);
+      top: var(--sp-16);
+      z-index: var(--z-toast);
+      margin: 0;
+      padding: var(--sp-3);
+      max-width: 340px;
+      border-radius: var(--radius-md);
+      background: color-mix(in srgb, var(--bg-root) 88%, transparent);
+      border: 1px solid var(--border-gold);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: var(--fs-micro);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .debug-panel[hidden] { display: none; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./assets/vendor/three/three.module.min.js",
+      "three/addons/": "./assets/vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <!-- 世界页叠层 -->
+  <div class="stage-ui" id="stageUi" hidden>
+    <header class="world-bar">
+      <a class="btn btn-plain" id="backLink" href="./index.html">
+        <i data-lucide="arrow-left" width="16" height="16"></i>返回书架
+      </a>
+      <h1 class="world-title" id="worldTitle"></h1>
+      <div class="world-actions">
+        <span class="fictional-badge" id="fictionalBadge" hidden>虚构示例</span>
+        <button class="btn btn-plain btn-sm" id="btnMotion" type="button" aria-pressed="true">暂停动效</button>
+        <button class="btn btn-outline btn-sm" id="btnGraph" type="button">
+          <i data-lucide="network" width="16" height="16"></i>关系图
+        </button>
+        <button class="btn btn-outline btn-sm" id="btnRead" type="button">
+          <i data-lucide="book-open" width="16" height="16"></i>读正文
+        </button>
+      </div>
+    </header>
+
+    <div id="hotspots"></div>
+
+    <section class="dock" id="dock">
+      <p class="stage-note" id="stageNote"></p>
+      <div class="dock-row" id="stageList" role="tablist" aria-label="幕"></div>
+      <div class="dock-row" id="castList"></div>
+    </section>
+  </div>
+
+  <!-- 开场叠层：规范 4.1 明确开场无顶栏 -->
+  <div class="intro-ui" id="introUi" hidden>
+    <p class="intro-hint" id="introHint">移动鼠标，把词聚到一起</p>
+    <button class="intro-skip" id="skipBtn" type="button">跳过 ›</button>
+  </div>
+
+  <!-- DOM 版世界：无 WebGL 或这本书没有场景素材时 -->
+  <div class="dom-world" id="domWorld" hidden></div>
+
+  <!-- 状态层 -->
+  <div class="state" id="state">    <div class="state-box" id="stateBox">
+      <div class="sk-line" style="width: 220px"></div>
+      <div class="sk-line" style="width: 160px"></div>
+      <div class="sk-line" style="width: 200px"></div>
+    </div>
+  </div>
+
+  <dialog class="panel" id="placePanel">
+    <div class="panel-head">
+      <h2 id="placeName"></h2>
+      <button class="icon-btn" type="button" data-close>
+        <i data-lucide="x" width="16" height="16"></i>
+      </button>
+    </div>
+    <div class="panel-body" id="placeBody"></div>
+  </dialog>
+
+  <dialog class="panel" id="graphPanel">
+    <div class="panel-head">
+      <h2>人物关系</h2>
+      <button class="icon-btn" type="button" data-close>
+        <i data-lucide="x" width="16" height="16"></i>
+      </button>
+    </div>
+    <div class="panel-body" id="graphBody"></div>
+  </dialog>
+
+  <pre class="debug-panel" id="debugPanel" hidden></pre>
+
+  <script src="./assets/vendor/lucide.min.js"></script>
+  <script src="./assets/api.js"></script>
+  <script src="./assets/ui.js"></script>
+  <script type="module">
+    import { createWorld, readTokens } from './assets/world3d.js';
+
+    const SAMPLE_BOOK = '九霄问道录';
+    const params = new URLSearchParams(location.search);
+    const BOOK = params.get('book') || SAMPLE_BOOK;
+    const WANT_INTRO = params.get('intro') === '1';
+    const REPLAY = params.get('replay') === '1';
+    const FORCE_NOGL = params.get('nogl') === '1';
+    const TIER = params.get('tier') || 'high';
+    const DEBUG = params.get('debug') === '1';
+    const FREEZE = params.get('freeze');
+    const PLAYED_KEY = 'intro_played';
+    const INTRO_LEN = 14.0;
+
+    const $ = (id) => document.getElementById(id);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const app = { world: null, scene: null, mode: 'loading', stage: 0, motion: !reduced, introRaf: 0 };
+
+    // 渲染出错不能黑着屏不说话：统一收进调试面板，?debug=1 时可见
+    const errors = [];
+    window.addEventListener('error', (e) => { errors.push(String(e.message || e.error)); paintDebug(); });
+    window.addEventListener('unhandledrejection', (e) => { errors.push('rejection: ' + String(e.reason)); paintDebug(); });
+
+    function paintDebug() {
+      if (!DEBUG) return;
+      const panel = $('debugPanel');
+      const lines = ['mode=' + app.mode + '  book=' + BOOK];
+      if (app.scene) {
+        const d = app.scene.debug();
+        for (const k of Object.keys(d)) lines.push(k + ': ' + JSON.stringify(d[k]));
+      } else {
+        lines.push('scene: null');
+      }
+      if (errors.length) {
+        lines.push('--- errors ---');
+        errors.slice(-8).forEach((x) => lines.push(x));
+      }
+      panel.textContent = lines.join('\n');
+      panel.hidden = false;
+    }
+
+    // ---------------------------------------------------------------- 工具
+
+    function markPlayed() {
+      try { sessionStorage.setItem(PLAYED_KEY, '1'); } catch (e) { /* 隐私模式下写不进去，不影响播放 */ }
+    }
+
+    function hasPlayed() {
+      try { return sessionStorage.getItem(PLAYED_KEY) === '1'; } catch (e) { return false; }
+    }
+
+    function showState(kind, opts) {
+      const box = $('stateBox');
+      box.textContent = '';
+      if (kind === 'loading') {
+        for (const w of ['220px', '160px', '200px']) {
+          const line = document.createElement('div');
+          line.className = 'sk-line';
+          line.style.width = w;
+          box.appendChild(line);
+        }
+      } else {
+        const icon = document.createElement('i');
+        icon.setAttribute('data-lucide', 'triangle-alert');
+        icon.setAttribute('width', '24');
+        icon.setAttribute('height', '24');
+        box.appendChild(icon);
+        const p = document.createElement('p');
+        p.textContent = (opts && opts.hint) || '页面数据没拿到';
+        box.appendChild(p);
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-outline btn-sm';
+        btn.type = 'button';
+        btn.textContent = '重试';
+        btn.addEventListener('click', () => location.reload());
+        box.appendChild(btn);
+      }
+      $('state').hidden = false;
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function hideState() { $('state').hidden = true; }
+
+    function el(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    // ---------------------------------------------------------------- 数据
+
+    async function loadSampleWorld(bookId) {
+      const r = await fetch('./assets/world/' + encodeURIComponent(bookId) + '/world.json');
+      if (!r.ok) throw new Error('world.json ' + r.status);
+      return r.json();
+    }
+
+    async function loadRealWorld(bookId) {
+      const result = await API.get('/api/world', {book: bookId});
+      if (!result.ok) throw new Error(result.error.title);
+      return result.data;
+    }
+
+    /** 开场飘的真词：样板世界 + 书库里真书的人物 / 幕名 / 阵营。2 秒内没回来就只用样板词。 */
+    async function loadRealWords() {
+      const r = await API.get('/api/books');
+      if (!r.ok) return [];
+      const books = (r.data && r.data.books) || [];
+      const words = [];
+      for (const b of books.slice(0, 4)) {
+        words.push({ text: b.title, weight: 0.95 });
+        if (b.protagonist && b.protagonist !== '—') words.push({ text: b.protagonist, weight: 0.85 });
+        const g = await API.get('/graphs/' + encodeURIComponent(b.id));
+        if (!g.ok || typeof g.data !== 'string') continue;
+        const doc = new DOMParser().parseFromString(g.data, 'text/html');
+        const node = doc.getElementById('panorama-data');
+        if (!node) continue;
+        let data = null;
+        try { data = JSON.parse(node.textContent); } catch (e) { data = null; }
+        if (!data) continue;
+        (data.nodes || []).slice(0, 10).forEach((n) => words.push({ text: n.short_name, weight: 0.72 }));
+        (data.stage_names || []).forEach((s) => words.push({ text: s, weight: 0.62 }));
+        (data.nodes || []).slice(0, 6).forEach((n) => {
+          if (n.faction) words.push({ text: n.faction, weight: 0.5 });
+        });
+      }
+      return words;
+    }
+
+    function buildWords(world, realWords) {
+      const seen = new Set();
+      const out = [];
+      const push = (text, weight) => {
+        if (!text || seen.has(text) || out.length >= 64) return;
+        seen.add(text);
+        out.push({ text, weight });
+      };
+      push(world.title, 1);
+      (world.cast || []).forEach((c) => push(c.name, 0.8));
+      (world.places || []).forEach((p) => push(p.name, 0.75));
+      (world.stages || []).forEach((s) => push(s.name, 0.7));
+      (realWords || []).forEach((w) => push(w.text, w.weight));
+      (world.keywords || []).forEach((k) => push(k, 0.45));
+      return out;
+    }
+
+    // ---------------------------------------------------------------- 开场时间轴
+
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const seg = (t, a, b) => clamp01((t - a) / (b - a));
+    const ease = (x) => x * x * (3 - 2 * x);
+
+    function introParams(t) {
+      return {
+        textReveal: ease(seg(t, 1.6, 5.2)),
+        // 清晰的文字平面：跟着词一起浮现，聚拢开始后让位给粒子
+        words: ease(seg(t, 1.2, 4.2)) * (1 - ease(seg(t, 6.2, 7.8))),
+        gather: ease(seg(t, 5.2, 7.6)),
+        burst: ease(seg(t, 7.6, 8.8)),
+        form: ease(seg(t, 8.8, 12.0)),
+        fade: 1 - 0.85 * ease(seg(t, 12.0, 14.0)),
+        reveal: ease(seg(t, 12.0, 14.0)),
+        ambient: 0.5 * ease(seg(t, 0, 1.6)) + 0.5 * ease(seg(t, 12.0, 14.0)),
+        zoom: 1 + 1.2 * ease(seg(t, 7.6, 9.6)) - 1.05 * ease(seg(t, 9.6, 12.0)) - 0.15 * ease(seg(t, 12.0, 14.0)),
+      };
+    }
+
+    const WORLD_PARAMS = {
+      textReveal: 1, gather: 1, burst: 1, form: 1,
+      fade: 0.06, reveal: 1, ambient: 0.4, zoom: 1, words: 0,
+    };
+
+    function playIntro() {
+      app.mode = 'intro';
+      $('introUi').hidden = false;
+      $('stageUi').hidden = true;
+      const hint = $('introHint');
+      const t0 = performance.now();
+      const step = (now) => {
+        // ?freeze=秒 把时间轴钉在某一刻，方便逐段验收
+        const t = FREEZE !== null ? Number(FREEZE) : (now - t0) / 1000;
+        if (t >= INTRO_LEN) { finishIntro(); return; }
+        app.scene.setIntro(introParams(t));
+        hint.classList.toggle('on', t > 3.2 && t < 8.4);
+        app.introRaf = requestAnimationFrame(step);
+      };
+      app.introRaf = requestAnimationFrame(step);
+    }
+
+    function finishIntro() {
+      cancelAnimationFrame(app.introRaf);
+      markPlayed();
+      enterWorld();
+    }
+
+    function skipIntro() {
+      cancelAnimationFrame(app.introRaf);
+      markPlayed();
+      location.assign('./index.html');
+    }
+
+    // ---------------------------------------------------------------- 世界页
+
+    function enterWorld() {
+      app.mode = 'world';
+      $('introUi').hidden = true;
+      $('stageUi').hidden = false;
+      if (app.scene) {
+        app.scene.setIntro(WORLD_PARAMS);
+        app.scene.setMotion(app.motion);
+        app.scene.setWeather(weatherIndex(app.world.stages[app.stage]));
+      }
+      renderDock();
+      renderHotspots();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    const WEATHERS = ['sunny', 'cloudy', 'rain', 'haze', 'snow'];
+    function weatherIndex(stage) {
+      if (!stage) return 0;
+      const i = WEATHERS.indexOf(stage.weather);
+      return i < 0 ? 0 : i;
+    }
+
+    function renderDock() {
+      const stages = app.world.stages || [];
+      const list = $('stageList');
+      const cast = $('castList');
+      list.textContent = '';
+      cast.textContent = '';
+
+      stages.forEach((s, i) => {
+        const b = el('button', 'stage-brick');
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', i === app.stage ? 'true' : 'false');
+        b.setAttribute('aria-label', '第 ' + (i + 1) + ' 幕 ' + s.name);
+        b.appendChild(el('span', 'wx wx-' + (WEATHERS.includes(s.weather) ? s.weather : 'sunny')));
+        b.appendChild(el('span', null, s.name));
+        b.addEventListener('click', () => selectStage(i));
+        b.addEventListener('mouseenter', () => { if (app.scene) app.scene.setHover(null); });
+        list.appendChild(b);
+      });
+
+      (app.world.cast || []).forEach((c) => {
+        const b = el('button', 'cast-card');
+        b.type = 'button';
+        b.setAttribute('aria-pressed', 'false');
+        b.dataset.castId = c.id;
+        const av = el('span', 'cast-avatar', c.name.slice(0, 1));
+        b.appendChild(av);
+        b.appendChild(el('span', null, c.name));
+        b.appendChild(el('span', 'cast-role', c.role || ''));
+        b.addEventListener('mouseenter', () => hoverCast(c.id, true));
+        b.addEventListener('mouseleave', () => hoverCast(c.id, false));
+        b.addEventListener('focus', () => hoverCast(c.id, true));
+        b.addEventListener('blur', () => hoverCast(c.id, false));
+        b.addEventListener('click', () => {
+          const item = (app.world.cast || []).find((x) => x.id === c.id);
+          if (item && app.scene) app.scene.setFocus((item.x - 0.5) * 0.16, (0.5 - item.y) * 0.1);
+        });
+        cast.appendChild(b);
+      });
+
+      $('stageNote').textContent = stages.length
+        ? (stages[app.stage].summary || stages[app.stage].name)
+        : '这本书的关系提取结果为空';
+    }
+
+    function selectStage(i) {
+      app.stage = i;
+      renderDock();
+      if (app.mode === 'dom') renderDomAct();
+      if (app.scene) app.scene.setWeather(weatherIndex(app.world.stages[i]));
+    }
+
+    function renderDomAct() {
+      const panel = $('domActPanel');
+      const stage = (app.world.stages || [])[app.stage];
+      if (!panel || !stage) return;
+      panel.textContent = '';
+      panel.appendChild(el('h3', null, '第 ' + (app.stage + 1) + ' 幕 · ' + stage.name));
+      panel.appendChild(el('p', null, stage.summary || '这一幕尚无剧情概要'));
+      document.querySelectorAll('#domActTabs [role="tab"]').forEach((tab, index) => {
+        const selected = index === app.stage;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      panel.setAttribute('aria-labelledby', 'dom-act-' + app.stage);
+    }
+
+    function hoverCast(id, on) {
+      if (!app.scene) return;
+      app.scene.setHover(on ? { kind: 'cast', id } : null);
+      document.querySelectorAll('[data-cast-id="' + id + '"]').forEach((n) => {
+        n.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    function renderHotspots() {
+      const box = $('hotspots');
+      box.textContent = '';
+      if (!app.scene) return;
+      const items = [];
+      (app.world.cast || []).forEach((c) => {
+        if (!c.portrait || ![c.x, c.y, c.scale].every(Number.isFinite)) return;
+        const b = el('button', 'hotspot');
+        b.type = 'button';
+        b.setAttribute('aria-label', c.name + '，' + (c.role || ''));
+        b.appendChild(el('span', 'hotspot-label', c.name + ' · ' + (c.role || '')));
+        b.addEventListener('mouseenter', () => hoverCast(c.id, true));
+        b.addEventListener('mouseleave', () => hoverCast(c.id, false));
+        b.addEventListener('focus', () => hoverCast(c.id, true));
+        b.addEventListener('blur', () => hoverCast(c.id, false));
+        box.appendChild(b);
+        items.push({ node: b, kind: 'cast', x: c.x, y: c.y, z: 0.06, scale: c.scale });
+      });
+      (app.world.places || []).forEach((p) => {
+        // 迁移保留：坐标缺失的地点不建热点，否则点进去是空白面板
+        if (![p.x, p.y].every(Number.isFinite)) return;
+        const b = el('button', 'hotspot');
+        b.type = 'button';
+        b.setAttribute('aria-label', '地点：' + p.name);
+        b.appendChild(el('span', 'hotspot-label', p.name));
+        b.addEventListener('mouseenter', () => app.scene.setHover({ kind: 'place', id: p.id }));
+        b.addEventListener('mouseleave', () => app.scene.setHover(null));
+        b.addEventListener('click', () => openPlace(p));
+        box.appendChild(b);
+        items.push({ node: b, kind: 'place', x: p.x, y: p.y, z: 0.05, scale: 0 });
+      });
+
+      // 每帧按投影重算：视差一动，热点跟着走
+      const place = () => {
+        for (const it of items) {
+          const feet = app.scene.project(it.x, it.y, it.z);
+          let w = 72;
+          let h = 40;
+          let ty = feet.y - h / 2;
+          if (it.kind === 'cast') {
+            const head = app.scene.project(it.x, it.y - it.scale, it.z);
+            h = Math.max(48, Math.abs(feet.y - head.y));
+            w = h * 0.75;
+            ty = feet.y - h;
+          }
+          it.node.style.width = Math.round(w) + 'px';
+          it.node.style.height = Math.round(h) + 'px';
+          it.node.style.transform =
+            'translate(' + Math.round(feet.x - w / 2) + 'px,' + Math.round(ty) + 'px)';
+        }
+      };
+      app.scene.onFrame(place);
+      place();
+    }
+
+    function openPlace(p) {
+      $('placeName').textContent = p.name;
+      const body = $('placeBody');
+      body.textContent = '';
+      if (p.image) {
+        const img = new Image();
+        // 迁移保留：绝对路径（/graphs/xxx）不能拼本地前缀
+        img.src = p.image.startsWith('/') ? p.image : './assets/world/' + encodeURIComponent(app.world.id) + '/' + p.image;
+        img.alt = p.name;
+        body.appendChild(img);
+      }
+      body.appendChild(el('p', null, p.one_line || ''));
+      const events = p.stage_events || [];
+      if (events.length) {
+        const list = el('div', 'event-list');
+        events.forEach((ev) => {
+          const row = el('div', 'event-item');
+          const stageName = (app.world.stages[ev.stage] || {}).name || ('第 ' + (ev.stage + 1) + ' 幕');
+          row.appendChild(el('span', 'event-stage', stageName));
+          row.appendChild(el('span', null, ev.text));
+          list.appendChild(row);
+        });
+        body.appendChild(list);
+      }
+      $('placePanel').showModal();
+    }
+
+    function openGraph() {
+      if (!app.world.fictional) {
+        if (app.world.graphUrl) location.assign(app.world.graphUrl);
+        return;
+      }
+      const body = $('graphBody'); body.textContent = '虚构示例没有人物档案';
+      $('graphPanel').showModal();
+    }
+
+    // ---------------------------------------------------------------- DOM 版世界
+
+    function renderDomWorld(world) {
+      const box = $('domWorld');
+      box.textContent = '';
+
+      const hero = el('section', 'dom-hero');
+      if (world.cover) {
+        const img = new Image();
+        img.src = world.cover.indexOf('./') === 0 || world.cover.indexOf('/') === 0
+          ? world.cover
+          : './assets/world/' + encodeURIComponent(world.id) + '/' + world.cover;
+        img.alt = '';
+        hero.appendChild(img);
+      }
+      hero.appendChild(el('h2', null, world.title));
+      hero.appendChild(el('p', null, (world.author ? world.author + ' · ' : '') + (world.logline || '')));
+      box.appendChild(hero);
+      const graphStatus = world.graphStatus;
+      if (graphStatus && ['partial', 'stale'].includes(graphStatus.state)) {
+        const coverage = el('p', 'empty-note', '人物关系 · ' + graphStatus.detail);
+        coverage.setAttribute('role', 'status');
+        box.appendChild(coverage);
+      }
+
+      if (world.premise) {
+        const sec = el('section', 'dom-section');
+        sec.appendChild(el('h3', 'section-title', '世界观'));
+        const grid = el('div', 'dom-grid');
+        Object.entries(world.premise).forEach(([k, v]) => {
+          const card = el('div', 'dom-card');
+          card.appendChild(el('h3', null, k));
+          card.appendChild(el('p', null, v));
+          grid.appendChild(card);
+        });
+        sec.appendChild(grid);
+        box.appendChild(sec);
+      }
+
+      const stageSec = el('section', 'dom-section');
+      stageSec.appendChild(el('h3', 'section-title', '幕'));
+      if ((world.stages || []).length) {
+        const tabs = el('div', 'dock-row');
+        tabs.id = 'domActTabs';
+        tabs.style.cssText = 'flex-wrap:wrap;justify-content:flex-start;margin-bottom:16px';
+        tabs.setAttribute('role', 'tablist');
+        tabs.setAttribute('aria-label', '幕');
+        world.stages.forEach((s, i) => {
+          const tab = el('button', 'stage-brick', '第 ' + (i + 1) + ' 幕 · ' + s.name);
+          tab.type = 'button';
+          tab.id = 'dom-act-' + i;
+          tab.setAttribute('role', 'tab');
+          tab.setAttribute('aria-controls', 'domActPanel');
+          tab.addEventListener('click', () => selectStage(i));
+          tab.addEventListener('keydown', e => {
+            let next = i;
+            if (e.key === 'ArrowRight') next = (i + 1) % world.stages.length;
+            else if (e.key === 'ArrowLeft') next = (i + world.stages.length - 1) % world.stages.length;
+            else if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = world.stages.length - 1;
+            else return;
+            e.preventDefault();
+            selectStage(next);
+            $('dom-act-' + next).focus();
+          });
+          tabs.appendChild(tab);
+        });
+        stageSec.appendChild(tabs);
+        const panel = el('div', 'dom-card');
+        panel.id = 'domActPanel';
+        panel.setAttribute('role', 'tabpanel');
+        panel.tabIndex = 0;
+        stageSec.appendChild(panel);
+      } else {
+        stageSec.appendChild(el('div', 'empty-note', '这本书的关系提取结果为空'));
+        stageSec.appendChild(el('p', null, '可能是人物出场太分散'));
+      }
+      box.appendChild(stageSec);
+
+      const castSec = el('section', 'dom-section');
+      castSec.appendChild(el('h3', 'section-title', '人物'));
+      if ((world.cast || []).length) {
+        const grid = el('div', 'dom-grid');
+        world.cast.forEach((c) => {
+          const card = el('div', 'dom-card');
+          // 迁移保留：人物头像（ComfyUI 生成的定妆照）
+          if (c.portrait) {
+            const image = new Image();
+            image.src = c.portrait;
+            image.alt = c.name;
+            image.style.cssText = 'width:100%;max-height:220px;object-fit:contain';
+            card.appendChild(image);
+          }
+          card.appendChild(el('h3', null, c.name));
+          card.appendChild(el('p', null, (c.role || '') + (c.faction ? ' · ' + c.faction : '')));
+          if (c.bio) card.appendChild(el('p', null, c.bio));
+          grid.appendChild(card);
+        });
+        castSec.appendChild(grid);
+      } else {
+        castSec.appendChild(el('div', 'empty-note', '这本书的关系提取结果为空'));
+      }
+      box.appendChild(castSec);
+
+      const placeSec = el('section', 'dom-section');
+      placeSec.appendChild(el('h3', 'section-title', '地点'));
+      if ((world.places || []).length) {
+        const grid = el('div', 'dom-grid');
+        world.places.forEach((p) => {
+          const card = el('div', 'dom-card');
+          if (p.image) {
+            const img = new Image();
+            // 迁移保留：绝对路径（/graphs/xxx）不能拼本地前缀
+            img.src = p.image.startsWith('/') ? p.image : './assets/world/' + encodeURIComponent(world.id) + '/' + p.image;
+            img.alt = p.name;
+            card.appendChild(img);
+          }
+          card.appendChild(el('h3', null, p.name));
+          card.appendChild(el('p', null, p.one_line || ''));
+          grid.appendChild(card);
+        });
+        placeSec.appendChild(grid);
+        box.appendChild(placeSec);
+      }
+
+      box.hidden = false;
+      renderDomAct();
+    }
+
+    // ---------------------------------------------------------------- 启动
+
+    function bindChrome() {
+      document.querySelectorAll('[data-close]').forEach((b) => {
+        b.addEventListener('click', () => b.closest('dialog').close());
+      });
+      $('btnGraph').addEventListener('click', openGraph);
+      $('btnRead').addEventListener('click', () => {
+        if (app.world.fictional) {
+          window.UI && window.UI.toast && window.UI.toast('虚构示例没有正文', 'info');
+          return;
+        }
+        location.assign('./reader.html?book=' + encodeURIComponent(app.world.id) + '&from=world');
+      });
+      $('btnMotion').addEventListener('click', () => {
+        app.motion = !app.motion;
+        $('btnMotion').setAttribute('aria-pressed', app.motion ? 'true' : 'false');
+        $('btnMotion').textContent = app.motion ? '暂停动效' : '开启动效';
+        if (app.scene) app.scene.setMotion(app.motion);
+      });
+      $('skipBtn').addEventListener('click', skipIntro);
+
+      window.addEventListener('keydown', (e) => {
+        if (app.mode !== 'intro') return;
+        if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          skipIntro();
+        }
+      });
+
+      const onMove = (e) => {
+        const x = (e.clientX / window.innerWidth) * 2 - 1;
+        const y = -((e.clientY / window.innerHeight) * 2 - 1);
+        if (app.scene) app.scene.setPointer(x, y, app.scene && e.buttons > 0);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerdown', onMove);
+      window.addEventListener('pointerup', onMove);
+    }
+
+    async function main() {
+      if (location.protocol === 'file:') {
+        showState('error', { hint: '请用 开图书馆.bat 打开，这个页面要通过本地服务访问' });
+        return;
+      }
+
+      bindChrome();
+      showState('loading');
+      if (DEBUG) {
+        setInterval(paintDebug, 400);
+        window.__world = app;                 // 诊断用：控制台里可以直接看 app.scene.debug()
+      }
+
+      let world = null;
+      try {
+        world = BOOK === SAMPLE_BOOK ? await loadSampleWorld(BOOK) : await loadRealWorld(BOOK);
+      } catch (err) {
+        showState('error', { hint: BOOK === SAMPLE_BOOK ? '样板世界的数据没拿到' : '书架数据没拿到' });
+        return;
+      }
+      app.world = world;
+
+      document.title = world.title + ' · 世界';
+      $('worldTitle').textContent = world.title;
+      $('fictionalBadge').hidden = !world.fictional;
+      $('btnRead').disabled = !!world.fictional;
+      $('btnGraph').disabled = !world.fictional && !world.graphUrl;
+      if ($('btnGraph').disabled) $('btnGraph').title = '关系图尚未生成';
+      if (world.fictional) $('btnRead').title = '虚构示例没有正文';
+
+      const hasScene = !!(world.layers && world.layers.far);
+      const canGL = !FORCE_NOGL && hasScene && hasWebGL2();
+
+      if (canGL) {
+        const realWords = await Promise.race([
+          loadRealWords().catch(() => []),
+          new Promise((r) => setTimeout(() => r([]), 2000)),
+        ]);
+        const words = buildWords(world, realWords);
+        try {
+          app.scene = createWorld({
+            canvas: $('stage'),
+            assetsBase: './assets/world/' + encodeURIComponent(world.id) + '/',
+            world,
+            words,
+            tokens: readTokens(),
+            tier: TIER,
+          });
+          await app.scene.load();
+          app.scene.start();
+          hideState();
+          const play = WANT_INTRO && !reduced && (REPLAY || !hasPlayed());
+          if (play) playIntro(); else enterWorld();
+          return;
+        } catch (err) {
+          app.scene = null;                 // 起不来就走 DOM 版，不整页失败
+        }
+      }
+
+      // DOM 版：无 WebGL、强制 ?nogl=1、或这本书没有场景素材
+      hideState();
+      $('stage').hidden = true;
+      renderDomWorld(world);
+      $('stageUi').hidden = false;
+      $('dock').hidden = true;
+      app.mode = 'dom';
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function hasWebGL2() {
+      try {
+        const c = document.createElement('canvas');
+        return !!c.getContext('webgl2');
+      } catch (e) {
+        return false;
+      }
+    }
+
+    main();
+  </script>
+</body>
+</html>

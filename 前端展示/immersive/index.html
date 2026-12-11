@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>单本小说 · 沉浸阅读</title>
+  <link rel="stylesheet" href="../assets/tailwind.build.css" />
+  <script src="../assets/vendor/lucide.min.js"></script>
+  <script src="../assets/api.js"></script>
+  <script src="../assets/reading-position.js"></script>
+  <!-- v2：补 tokens.css。放在 tailwind 之后、fusion.css 之前：
+       tailwind base 会给 html 设 font-family:ui-sans-serif，
+       tokens.css 必须晚于它才能覆盖；fusion.css 最后加载优先级最高。 -->
+  <link rel="stylesheet" href="../assets/tokens.css" />
+  <link rel="stylesheet" href="./css/fusion.css" />
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body data-tab="cover" data-world="workplace" class="min-h-screen selection:bg-white/20">
+  <div id="libraryLoading" style="position:fixed;inset:0;z-index:200;background:#080b12;color:#f4efe6;display:grid;place-content:center;text-align:center;gap:24px;">
+    <p id="libraryLoadingMessage">正在打开这本书…</p>
+    <a href="../index.html?nointro=1" style="color:#d4b483">返回书架</a>
+  </div>
+  <style>#libraryLoading[hidden]{display:none!important}.library-empty{padding:80px 24px;text-align:center;color:rgba(255,255,255,.65)}</style>
+  <canvas id="paletteCanvas" width="96" height="64" class="hidden"></canvas>
+  <div id="toastContainer" class="fixed top-20 right-5 z-[95] pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- =========================================================================
+       全局顶部导航栏：一目了然的 4 个板块（小说封面 · 阅读正文 · 登场人物 · 关键物证）
+       ========================================================================= -->
+  <header id="singleBookNav" class="book-top-bar fixed top-0 inset-x-0 z-50 h-16 px-4 sm:px-8 flex items-center justify-between gap-3">
+    <a href="../index.html?nointro=1" class="text-xs text-white/70 hover:text-white shrink-0" aria-label="返回书架">‹ 书架</a>
+    <!-- 左侧：当前小说书名 -->
+    <button type="button" id="brandBookTitleBtn" class="flex items-center gap-2.5 text-left shrink-0 group">
+      <span class="w-2.5 h-2.5 rounded-full bg-[var(--theme-tint)] shadow-[0_0_10px_var(--theme-tint)]"></span>
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="navBookTitle" class="font-editorial text-lg font-bold tracking-wider text-white">正在加载</span>
+          <span id="navBookSubtitle" class="hidden xl:inline text-xs text-white/50">现代职场商战</span>
+        </div>
+      </div>
+    </button>
+
+    <!-- 中间：正常人一眼看懂的 4 大板块导航 -->
+    <nav class="flex items-center gap-1 bg-white/[0.06] border border-white/10 rounded-full p-1 text-xs sm:text-[13px] overflow-x-auto no-scrollbar" aria-label="主要内容导航">
+      <button type="button" data-main-tab="cover" class="main-tab-btn px-3 sm:px-4 py-1.5 rounded-full font-semibold bg-white text-slate-950 transition shrink-0 flex items-center gap-1.5">
+        <i data-lucide="image" class="w-3.5 h-3.5"></i>
+        <span>小说封面</span>
+      </button>
+      <button type="button" data-main-tab="reader" class="main-tab-btn px-3 sm:px-4 py-1.5 rounded-full text-white/75 hover:text-white transition shrink-0 flex items-center gap-1.5">
+        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+        <span>阅读正文</span>
+      </button>
+      <button type="button" data-main-tab="dossier" class="main-tab-btn px-3 sm:px-4 py-1.5 rounded-full text-white/75 hover:text-white transition shrink-0 flex items-center gap-1.5">
+        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+        <span id="navTabCharsLabel">登场人物 (5)</span>
+      </button>
+      <button type="button" data-main-tab="exhibits" class="main-tab-btn px-3 sm:px-4 py-1.5 rounded-full text-white/75 hover:text-white transition shrink-0 flex items-center gap-1.5">
+        <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+        <span id="navTabExhibitsLabel">关键物证 (15)</span>
+      </button>
+    </nav>
+
+    <!-- 右侧：防剧透进度条 + 环境声音 + 换书与后台设置 -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="hidden lg:flex items-center gap-1 bg-white/[0.05] border border-white/10 rounded-full p-0.5 text-[11px]" title="防剧透开关：读到后面章节会自动解锁人物后期的变化，也可以手动点开看">
+        <span class="px-2 text-white/45">防剧透：</span>
+        <button type="button" data-global-act="1" class="global-act-btn px-2.5 py-1 rounded-full bg-white text-slate-950 font-semibold transition">前期</button>
+        <button type="button" data-global-act="2" class="global-act-btn px-2.5 py-1 rounded-full text-white/65 hover:text-white transition">中期</button>
+        <button type="button" data-global-act="3" class="global-act-btn px-2.5 py-1 rounded-full text-white/65 hover:text-white transition">后期</button>
+      </div>
+
+      <button
+        type="button"
+        id="toggleGlobalAudioBtn"
+        title="开启或关闭背景环境音"
+        class="px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/12 text-xs text-white/90 flex items-center gap-1.5 transition"
+      >
+        <i id="globalAudioIcon" data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+        <span id="globalAudioLabel" class="hidden sm:inline">环境音: 关</span>
+      </button>
+
+      <button
+        type="button"
+        id="btn-open-studio-drawer"
+        title="阅读设置与本次配图预览"
+        class="px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/15 text-xs font-medium text-white flex items-center gap-1.5 transition"
+      >
+        <i data-lucide="settings-2" class="w-3.5 h-3.5 text-[var(--theme-tint)]"></i>
+        <span class="hidden sm:inline">阅读设置</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       板块 1 (小说封面 #coverStage) · 单本小说全屏动态封面与故事地点预览
+       ========================================================================= -->
+  <section id="coverStage" class="fixed inset-0 pt-16 w-full h-full overflow-hidden bg-[#0b0d12] select-none">
+    <!-- 背景大图 + 故事地点圆点 + 动态天气画布 + 左侧柔和渐隐雾层 -->
+    <div class="absolute inset-0 overflow-hidden">
+      <div id="worldCameraRig" class="relative w-full h-full world-camera-rig" style="transform-origin: 62% 50%; transform: scale(1.02);">
+        <img
+          id="coverHeroImg"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt="小说封面主场景图"
+          class="w-full h-full object-cover object-right select-none max-w-full"
+        />
+        <div id="coverHotspotsLayer" class="absolute inset-0 pointer-events-none"></div>
+      </div>
+
+      <canvas id="coverWeatherCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+      <div id="coverMistOverlay" class="absolute inset-0 mist-veil-cover pointer-events-none"></div>
+    </div>
+
+    <!-- 封面前景排版 -->
+    <div class="relative z-10 w-full h-full flex flex-col justify-between p-5 sm:p-8 lg:px-14 lg:py-10 overflow-y-auto lg:overflow-hidden custom-scroll pointer-events-none">
+      <!-- 右上角轻量提示 -->
+      <div class="flex items-center justify-between gap-2 pointer-events-auto">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs" style="background: var(--mist-card-bg); color: var(--mist-muted); border: 1px solid var(--mist-card-border);">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5" style="color: var(--mist-accent);"></i>
+          <span id="coverCoordText">故事场景</span>
+        </div>
+
+        <div class="hidden sm:inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs bg-black/55 text-white/90 border border-white/15 backdrop-blur-md">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>从原文与人物经历进入这本书</span>
+        </div>
+      </div>
+
+      <!-- 中部左右布局：左侧书籍简介与开始阅读按钮，右侧在点选地点时弹出地点卡片 -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end lg:items-center my-4 min-h-0">
+        <!-- 左侧书籍核心信息 -->
+        <div id="coverBookInfoCol" class="lg:col-span-6 xl:col-span-5 space-y-4 pointer-events-auto" style="color: var(--mist-text);">
+          <div id="coverTagsRow" class="flex flex-wrap gap-1.5"></div>
+
+          <div class="flex items-baseline gap-3">
+            <h1 id="coverBookTitle" class="font-editorial text-4xl sm:text-6xl font-bold tracking-[0.08em] leading-tight">正在加载</h1>
+            <span class="w-3 h-3 rounded-full inline-block shrink-0" style="background: var(--mist-accent);"></span>
+          </div>
+
+          <p id="coverAuthorLine" class="text-xs sm:text-sm tracking-wide" style="color: var(--mist-muted);"></p>
+
+          <p id="coverLogline" class="text-sm sm:text-base leading-relaxed select-text opacity-95 max-w-xl"></p>
+
+          <div class="p-3.5 rounded-2xl border-l-2 max-w-xl" style="background: var(--mist-card-bg); border-color: var(--mist-card-border); border-left-color: var(--mist-accent);">
+            <p id="coverEpigraph" class="font-editorial text-xs sm:text-sm leading-relaxed select-text"></p>
+          </div>
+
+          <!-- 最核心、最直白的三个行动按钮 -->
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button
+              type="button"
+              id="coverStartReadBtn"
+              class="px-6 py-3 rounded-full text-sm font-semibold flex items-center gap-2 transition-all hover:scale-[1.03] active:scale-95 shadow-xl"
+              style="background: var(--mist-text); color: rgb(var(--mist-r), var(--mist-g), var(--mist-b));"
+            >
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+              <span id="coverStartReadLabel">开始阅读（第 1 章）</span>
+            </button>
+
+            <button
+              type="button"
+              id="coverOpenCharsBtn"
+              class="px-5 py-3 rounded-full text-sm font-medium flex items-center gap-2 transition hover:scale-[1.02]"
+              style="background: var(--mist-card-bg); color: var(--mist-text); border: 1px solid var(--mist-card-border);"
+            >
+              <i data-lucide="users" class="w-4 h-4" style="color: var(--mist-accent);"></i>
+              <span id="coverOpenCharsLabel">认识登场人物 (5人)</span>
+            </button>
+
+            <a id="coverGraphLink" class="px-5 py-3 rounded-full text-sm font-medium" target="_blank"
+               rel="noopener" hidden>查看关系图</a>
+
+            <button
+              type="button"
+              id="coverListenIntroBtn"
+              class="px-4 py-3 rounded-full text-sm flex items-center gap-2 transition hover:opacity-90"
+              style="background: var(--mist-card-bg); color: var(--mist-text); border: 1px solid var(--mist-card-border);"
+            >
+              <i data-lucide="headphones" class="w-4 h-4"></i>
+              <span id="coverListenIntroLabel">听有声介绍</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 右侧：当点击画中地点圆点时显现的场景互动卡 -->
+        <div id="coverPinDetailCol" class="lg:col-span-6 xl:col-span-7 flex justify-end items-end h-full pointer-events-none"></div>
+      </div>
+
+      <!-- 底部有声介绍播放条 -->
+      <div id="audioGuideBar" class="hidden shrink-0 mist-glass-panel rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-panel pointer-events-auto" style="color: var(--mist-text);">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <button type="button" id="toggleAudioPlayBtn" class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition hover:scale-105" style="background: var(--mist-text); color: rgb(var(--mist-r), var(--mist-g), var(--mist-b));">
+            <i id="audioBarPlayIcon" data-lucide="pause" class="w-4 h-4"></i>
+          </button>
+          <div class="flex items-end gap-0.5 h-5 shrink-0" id="audioWaveform">
+            <span class="w-0.5 rounded-full wave-bar" style="background: var(--mist-accent); animation-delay: 0s;"></span>
+            <span class="w-0.5 rounded-full wave-bar" style="background: var(--mist-accent); animation-delay: 0.2s;"></span>
+            <span class="w-0.5 rounded-full wave-bar" style="background: var(--mist-accent); animation-delay: 0.4s;"></span>
+            <span class="w-0.5 rounded-full wave-bar" style="background: var(--mist-accent); animation-delay: 0.1s;"></span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] opacity-65" id="audioGuideStepLabel">小说有声介绍</div>
+            <p id="audioGuideSubtitle" class="text-xs sm:text-sm truncate sm:whitespace-normal leading-snug select-text font-medium"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+          <button type="button" id="prevAudioLineBtn" title="上一句" class="p-1.5 rounded-full hover:opacity-75" style="border: 1px solid var(--mist-card-border);">
+            <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" id="nextAudioLineBtn" title="下一句" class="p-1.5 rounded-full hover:opacity-75" style="border: 1px solid var(--mist-card-border);">
+            <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" id="closeAudioBarBtn" title="关闭" class="p-1.5 rounded-full hover:opacity-75" style="border: 1px solid var(--mist-card-border);">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       板块 2 (阅读正文 #readerStage) · 沉浸式小说正文阅读页（段落内直接看物证与人物）
+       ========================================================================= -->
+  <section id="readerStage" class="hidden min-h-screen w-full pt-20 pb-16 relative overflow-x-hidden">
+    <!-- 柔和压暗的小说场景背景 + 动态天气层 -->
+    <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+      <img id="readerBgImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" class="w-full h-full object-cover object-center opacity-30 blur-[2px] scale-105" />
+      <canvas id="readerWeatherCanvas" class="absolute inset-0 w-full h-full opacity-70"></canvas>
+      <div class="absolute inset-0 bg-gradient-to-b from-[#080a10]/85 via-[#080a10]/75 to-[#080a10]/95"></div>
+    </div>
+
+    <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6" id="readerContentMount"></div>
+  </section>
+
+  <!-- =========================================================================
+       板块 3 (登场人物 #dossierView) · 角色定妆、穿搭与随身包拆解、关系与经典台词
+       ========================================================================= -->
+  <div id="dossierView" class="hidden min-h-screen w-full pt-16 relative">
+    <!-- 首屏人物定妆照海报 -->
+    <section id="billboard-top" class="relative w-full min-h-[82vh] pt-8 pb-8 flex flex-col justify-between overflow-hidden">
+      <div class="absolute inset-0 pointer-events-none z-0">
+        <img id="hero-world-bg-a" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="场景背景A" class="billboard-scene-img opacity-100" />
+        <img id="hero-world-bg-b" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="场景背景B" class="billboard-scene-img opacity-0" />
+        <div id="hero-ambient-glow" class="absolute inset-0 transition-all duration-1000 opacity-60"></div>
+      </div>
+
+      <div class="billboard-keyart-wrap z-[2]">
+        <img id="billboard-keyart" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="人物定妆照" class="billboard-keyart-img" />
+      </div>
+
+      <div class="absolute inset-0 billboard-vignette pointer-events-none z-[3]"></div>
+
+      <!-- 若从正文跳过来，左上角显示醒目的「回到刚才读的第 X 章」按钮 -->
+      <div class="relative z-10 max-w-[1380px] w-full mx-auto px-5 sm:px-10">
+        <button type="button" id="btn-return-reading" class="hidden px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 backdrop-blur-xl text-xs font-medium text-white items-center gap-1.5 shadow-lg transition">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-[var(--theme-tint)]"></i>
+          <span id="return-reading-label">回到刚才读的第 1 章</span>
+        </button>
+      </div>
+
+      <div class="flex-1"></div>
+
+      <div class="relative z-10 max-w-[1380px] w-full mx-auto px-5 sm:px-10 space-y-8">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div id="billboard-copy-group" class="max-w-2xl space-y-4">
+            <div class="stagger-1 flex flex-wrap items-center gap-2 text-xs text-white/75">
+              <span id="book-name" class="text-[var(--theme-tint)] font-semibold">书籍资料</span>
+              <span class="text-white/25">•</span>
+              <span id="hero-faction"></span>
+              <span id="dossier-status" class="text-amber-200"></span>
+              <span id="dossier-coverage" class="text-amber-200"></span>
+              <span class="text-white/25">•</span>
+              <span id="hero-tier-tag" class="px-2 py-0.5 rounded bg-white/12 text-white text-xs"></span>
+              <span id="hero-act-badge" class="px-2.5 py-0.5 rounded-full border border-[var(--theme-tint)]/45 bg-[var(--theme-tint)]/15 text-[var(--theme-tint)] text-xs">前期 · 初登场</span>
+            </div>
+
+            <h2 id="hero-name" class="stagger-2 font-serif text-5xl sm:text-6xl lg:text-[66px] font-black tracking-tight text-white leading-[1.06]">
+              人物档案
+            </h2>
+
+            <p id="hero-role" class="stagger-3 text-sm sm:text-[15px] text-white/88 font-medium leading-snug"></p>
+            <p id="hero-quote" class="stagger-3 text-sm sm:text-base text-white/70 font-serif leading-relaxed line-clamp-3"></p>
+
+            <!-- 大白话人物互动按钮 -->
+            <div class="stagger-4 flex flex-wrap items-center gap-2.5 pt-2">
+              <button type="button" id="btn-open-ai-cinema" class="px-5 py-3 rounded-xl bg-white hover:bg-white/90 text-slate-950 text-sm font-semibold flex items-center gap-2 shadow-[0_12px_32px_rgba(255,255,255,0.20)] transition">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                <span>和TA对话</span>
+              </button>
+
+              <button type="button" id="btn-scroll-concept" class="px-4 py-3 rounded-xl bg-white/[0.13] hover:bg-white/[0.22] text-white border border-white/18 backdrop-blur-xl text-sm font-medium flex items-center gap-2 transition">
+                <i data-lucide="shirt" class="w-4 h-4"></i>
+                <span>看穿搭与随身包</span>
+              </button>
+
+              <button type="button" id="btn-open-archive-hero" class="px-4 py-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-white/90 border border-white/12 backdrop-blur-xl text-sm font-medium flex items-center gap-2 transition">
+                <i data-lucide="file-text" class="w-4 h-4 opacity-80"></i>
+                <span>TA的相关物证</span>
+              </button>
+
+              <button type="button" id="btn-hero-voice" title="播放角色语音台词" class="px-4 py-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-white border border-white/12 backdrop-blur-xl text-sm flex items-center gap-2 transition">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                <span>听角色声音</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 角色专属背景音乐播放器 -->
+          <div id="hero-soundscape-capsule" class="self-start lg:self-end flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-black/50 hover:bg-black/65 border border-white/14 backdrop-blur-2xl shadow-2xl transition max-w-xs sm:max-w-sm">
+            <button type="button" id="btn-soundscape-toggle" class="w-9 h-9 rounded-full bg-white text-slate-950 hover:scale-105 transition flex items-center justify-center shrink-0" title="播放或暂停这个角色的专属背景音乐">
+              <i id="soundscape-play-icon" data-lucide="play" class="w-4 h-4 translate-x-[1px]"></i>
+            </button>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] text-[var(--theme-tint)] font-medium">角色背景音乐</span>
+                <div id="soundscape-eq" class="soundscape-eq flex items-end gap-[2px] h-2.5 opacity-45">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div id="soundscape-title" class="text-xs font-serif font-semibold text-white truncate mt-0.5">背景音乐</div>
+              <div id="soundscape-meta" class="text-[11px] text-white/55 truncate"></div>
+            </div>
+            <label for="soundscape-file-input" class="w-8 h-8 rounded-full bg-white/[0.07] hover:bg-white/[0.16] border border-white/10 flex items-center justify-center text-white/70 hover:text-white cursor-pointer transition shrink-0" title="上传你自己的 .mp3/.wav 音乐文件">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            </label>
+            <input id="soundscape-file-input" type="file" accept="audio/*" class="hidden" />
+          </div>
+        </div>
+
+        <!-- 底部人物切换条 -->
+        <div class="space-y-2.5 pt-2">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="text-xs text-white/55 font-medium">切换本书人物：</span>
+              <div id="faction-chips" class="hidden md:flex items-center gap-1.5"></div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="relative hidden sm:block">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-white/45 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="char-search" type="text" placeholder="搜人名或随身物品..." class="w-40 focus:w-52 transition-all pl-8 pr-3 py-1 text-xs text-white placeholder:text-white/40 bg-white/[0.06] border border-white/12 rounded-full outline-none focus:border-white/30" />
+              </div>
+              <span class="text-xs text-white/40 hidden md:inline">可按键盘 ← / → 键切换人物</span>
+            </div>
+          </div>
+          <div id="roster-list" class="flex items-center gap-3 overflow-x-auto no-scrollbar py-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 人物详情三大分区 -->
+    <div class="relative z-10 max-w-[1380px] mx-auto px-5 sm:px-10 py-12 space-y-20">
+      <!-- 分区 1：穿搭细节与随身物品画板 -->
+      <section id="section-concept-theater" class="space-y-5 scroll-mt-20">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-xs font-medium text-[var(--theme-tint)]">点击画板上的衣物、表情或包袋，可以拉近放大细看</div>
+            <h2 class="text-2xl sm:text-3xl font-serif font-bold tracking-tight">穿搭细节与随身物品</h2>
+            <p id="slot-empty-hint" hidden class="text-xs text-amber-200/85 leading-relaxed">
+              这个角色还没有生成穿搭图，画板上的虚线框不是加载失败。
+              <a class="underline underline-offset-2 hover:text-amber-100" href="/process.html">去加工中心生成</a>
+            </p>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <div id="camera-focus-bar" class="inline-flex items-center gap-1 p-1 rounded-full luxe-surface text-xs flex-wrap">
+              <button type="button" data-focus="all" class="cam-pill px-3.5 py-1.5 rounded-full bg-white text-slate-950 font-semibold transition">看全图</button>
+              <button type="button" data-focus="1" class="cam-pill px-3 py-1.5 rounded-full text-white/75 hover:text-white transition">外套与内搭</button>
+              <button type="button" data-focus="2" class="cam-pill px-3 py-1.5 rounded-full text-white/75 hover:text-white transition">贴身衣物</button>
+              <button type="button" data-focus="3" class="cam-pill px-3 py-1.5 rounded-full text-white/75 hover:text-white transition">常用表情</button>
+              <button type="button" data-focus="4" class="cam-pill px-3 py-1.5 rounded-full text-white/75 hover:text-white transition">面料细节</button>
+              <button type="button" data-focus="5" class="cam-pill px-3 py-1.5 rounded-full text-white/75 hover:text-white transition">包里有什么</button>
+            </div>
+
+            <button type="button" id="btn-toggle-loupe" class="px-3.5 py-2 rounded-full luxe-surface text-xs text-white/85 hover:text-white flex items-center gap-1.5 transition" title="打开放大镜细看衣服纹理">
+              <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+              <span>放大镜</span>
+            </button>
+
+            <button type="button" id="btn-toggle-torch" class="px-3.5 py-2 rounded-full luxe-surface text-xs text-white/85 hover:text-white flex items-center gap-1.5 transition" title="打开手电筒照出画板上藏起来的红字秘密">
+              <i data-lucide="flashlight" class="w-3.5 h-3.5"></i>
+              <span>手电筒找隐藏字</span>
+            </button>
+
+            <button type="button" id="btn-open-secret-journal" class="px-3.5 py-2 rounded-full luxe-surface text-xs text-white/85 hover:text-white flex items-center gap-1.5 transition" title="打开角色上锁的私人日记本">
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+              <span>上锁的日记本</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="concept-theater-viewport p-3 sm:p-6">
+          <div class="relative overflow-hidden rounded-xl" id="compositor-viewport-inner">
+            <div id="compositor-stage" class="parchment-camera-rig">
+              <div class="absolute inset-[1.4%] border border-[#6E5332]/22 pointer-events-none rounded-md z-10"></div>
+              <div id="parchment-top-stamp" class="absolute left-[32%] top-[2.1%] w-[36%] text-center text-[11px] tracking-[0.14em] text-[#5C4934]/75 pointer-events-none z-20 truncate"></div>
+              <div id="parchment-seal-mark" class="absolute right-[2.2%] bottom-[2.2%] px-2 py-0.5 border border-[#A62B21]/45 text-[#A62B21]/75 font-serif text-[10px] font-bold pointer-events-none z-20"></div>
+
+              <div id="compositor-slots-layer" class="absolute inset-0 z-[15]"></div>
+              <svg id="compositor-arrows-svg" viewBox="0 0 1200 900" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+              <div id="compositor-labels-layer" class="absolute inset-0 pointer-events-none z-[22]"></div>
+              <div id="torch-shroud" class="torch-darkroom-shroud hidden"></div>
+              <div id="secret-ink-layer" class="secret-ink-layer hidden"></div>
+            </div>
+
+            <div id="decon-loupe" class="loupe-lens hidden"></div>
+
+            <!-- 放大某一件物品时的说明卡片 -->
+            <div id="focus-detail-hud" class="hidden absolute left-4 bottom-4 sm:left-6 sm:bottom-6 max-w-md p-5 rounded-2xl bg-[#0B0D13]/90 text-white border border-white/15 backdrop-blur-2xl shadow-2xl z-30 space-y-2.5">
+              <div class="flex items-center justify-between gap-3">
+                <span id="hud-slot-tag" class="text-xs font-medium text-[var(--theme-tint)]">细节说明</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-hud-edit-slot" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] flex items-center gap-1 transition">
+                    <i data-lucide="upload" class="w-3 h-3"></i>
+                    <span>换这张图</span>
+                  </button>
+                  <button type="button" id="btn-hud-reset-cam" class="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11px]" title="缩回看全图">
+                    收回全图
+                  </button>
+                </div>
+              </div>
+              <h3 id="hud-slot-title" class="font-serif text-lg font-bold"></h3>
+              <p id="hud-slot-desc" class="text-xs text-white/85 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-4 text-xs">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="text-white/50">服装主要配色：</span>
+              <div id="palette-swatches" class="flex items-center gap-2 flex-wrap"></div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-white/50">不同时期的穿着：</span>
+              <div id="variant-tabs" class="flex items-center gap-1.5"></div>
+            </div>
+          </div>
+          <div id="variant-detail-panel" class="mt-2.5 px-4 py-3 rounded-xl bg-white/[0.03] border border-white/[0.06] text-xs text-white/80"></div>
+        </div>
+      </section>
+
+      <!-- 分区 2：人物经历与相关物证 -->
+      <section id="section-story-arc" class="space-y-6 scroll-mt-20">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-xs text-[var(--theme-tint)] font-medium">未读到的后期剧情会自动打码防剧透</div>
+            <h2 class="text-2xl sm:text-3xl font-serif font-bold tracking-tight">人物经历与高光片段</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <span id="novel-debut-badge" class="text-xs text-white/55"></span>
+            <div id="act-gate-tabs-inline" class="lg:hidden flex items-center p-0.5 rounded-full bg-white/[0.05] border border-white/10 text-xs">
+              <button type="button" data-global-act="1" class="global-act-btn px-2.5 py-1 rounded-full font-medium transition bg-white text-slate-950">前期</button>
+              <button type="button" data-global-act="2" class="global-act-btn px-2.5 py-1 rounded-full font-medium transition text-white/60">中期</button>
+              <button type="button" data-global-act="3" class="global-act-btn px-2.5 py-1 rounded-full font-medium transition text-white/60">后期</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="episodes-shelf" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <div id="character-exhibits-panel" class="pt-2 space-y-3" hidden>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs font-medium text-white/70">
+              <i data-lucide="folder-open" class="w-4 h-4 text-[var(--theme-tint)]"></i>
+              <span>和TA有关的书内物证</span>
+            </div>
+            <span class="text-xs text-white/45">点击卡片可打开查看原件内容</span>
+          </div>
+          <div id="archival-exhibits-strip" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+        </div>
+      </section>
+
+      <!-- 分区 3：性格反差、人物关系与经典台词 -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div class="lg:col-span-5 luxe-surface rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
+          <div class="space-y-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xl font-serif font-bold">性格反差与个人特点</h3>
+              <button type="button" id="btn-edit-char" class="px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-xs flex items-center gap-1.5 transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <span>修改资料</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 text-xs">
+              <div class="p-4 rounded-2xl bg-white/[0.035] border border-white/[0.07] space-y-1">
+                <div id="persona-surface-label" class="text-white/50 font-medium">表面给人的印象</div>
+                <p id="persona-surface" class="text-white/88 leading-relaxed"></p>
+              </div>
+              <div class="p-4 rounded-2xl bg-white/[0.035] border border-white/[0.07] space-y-1">
+                <div class="text-[var(--theme-tint)] font-medium">私下真实的一面（读到中期自动解锁）</div>
+                <p id="persona-core" class="text-white/90 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <dl class="space-y-2.5 text-xs border-t border-white/[0.08] pt-4">
+              <div class="grid grid-cols-12 gap-2"><dt class="col-span-3 text-white/50">最想做的事</dt><dd id="persona-drive" class="col-span-9 text-white/88 leading-relaxed"></dd></div>
+              <div class="grid grid-cols-12 gap-2"><dt class="col-span-3 text-white/50">软肋与困扰</dt><dd id="persona-flaw" class="col-span-9 text-white/88 leading-relaxed"></dd></div>
+              <div class="grid grid-cols-12 gap-2"><dt class="col-span-3 text-white/50">小习惯</dt><dd id="persona-habit" class="col-span-9 text-white/88 leading-relaxed"></dd></div>
+              <div class="grid grid-cols-12 gap-2"><dt class="col-span-3 text-white/50">做人底线</dt><dd id="persona-bottomline" class="col-span-9 text-white/88 leading-relaxed"></dd></div>
+            </dl>
+          </div>
+
+          <div id="ability-score-panel" class="pt-4 border-t border-white/[0.08]" hidden>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs text-white/55 font-medium">五项能力评分</span>
+              <select id="compare-select" class="px-2.5 py-1 text-xs bg-[#141824] border border-white/12 rounded-full text-white/85 focus:outline-none">
+                <option value="">对比人物：无</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-center">
+              <svg id="radar-svg" viewBox="0 0 280 224" class="w-full max-w-[260px] h-auto overflow-visible"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col gap-6">
+          <div class="luxe-surface rounded-3xl p-6 sm:p-7 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xl font-serif font-bold">人物关系</h3>
+              <span class="text-xs text-white/45">点击头像可切换到对方页面</span>
+            </div>
+            <div id="cast-bonds-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5"></div>
+          </div>
+
+          <div class="luxe-surface rounded-3xl p-6 sm:p-7 space-y-4 flex-1 flex flex-col justify-between">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xl font-serif font-bold">经典台词试听</h3>
+                <button type="button" id="btn-stop-voice" class="text-xs text-white/50 hover:text-white transition">停止播放</button>
+              </div>
+              <p id="voice-spec-line" class="text-xs text-white/55 pt-0.5"></p>
+            </div>
+            <div id="dialogue-lines-grid" class="space-y-2.5 pt-1"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       板块 4 (关键物证 #exhibitsStage) · 本书全部账单、信件、日记与线索原件汇总
+       ========================================================================= -->
+  <section id="exhibitsStage" class="hidden min-h-screen w-full pt-24 pb-16 px-4 sm:px-8 max-w-6xl mx-auto">
+    <div id="exhibitsStageMount"></div>
+  </section>
+
+  <!-- =========================================================================
+       弹窗组（全部改为日常大白话）
+       ========================================================================= -->
+
+  <!-- 1. 物证原件查看窗 -->
+  <div id="modal-archive-viewer" class="fixed inset-0 z-[80] hidden bg-black/82 backdrop-blur-2xl flex items-center justify-center p-3 sm:p-6">
+    <div class="relative w-full max-w-3xl max-h-[90vh] rounded-3xl bg-[#0D1017] border border-white/14 shadow-[0_32px_90px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col text-white">
+      <div class="px-5 sm:px-7 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-white/[0.02]">
+        <div class="min-w-0">
+          <h3 id="archive-modal-title" class="font-serif text-base sm:text-lg font-bold text-white truncate">物证标题</h3>
+          <p id="archive-modal-meta" class="text-xs text-white/55 truncate mt-0.5">所属人物 · 出自章节</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-archive-annotations" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white text-slate-950 border border-white/15 flex items-center gap-1.5 transition">
+            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+            <span>显示手写备注</span>
+          </button>
+          <button type="button" id="btn-archive-deredact" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.07] hover:bg-white/[0.16] text-white/85 border border-white/12 flex items-center gap-1.5 transition">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+            <span>显示涂黑字迹</span>
+          </button>
+          <button type="button" id="btn-close-archive" class="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/20 text-white/80 flex items-center justify-center transition" aria-label="关闭">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 sm:p-8 space-y-5 custom-scroll">
+        <div id="archive-sheet-frame" class="archive-sheet style-audit relative rounded-2xl p-6 sm:p-8 transition-all duration-300">
+          <div id="archive-stamp" class="archive-stamp"></div>
+          <div id="archive-spoiler-overlay" class="hidden absolute inset-0 z-20 rounded-2xl backdrop-blur-xl bg-black/78 flex flex-col items-center justify-center text-center p-6 space-y-3">
+            <i data-lucide="lock" class="w-6 h-6 text-[var(--theme-tint)]"></i>
+            <div id="archive-spoiler-label" class="font-serif text-base font-bold text-white">这件物证在中期章节出现</div>
+            <p class="text-xs text-white/65 max-w-sm">为了不提前剧透，当前阅读进度先帮你遮住了它。你可以继续读正文自动解锁，也可以直接点下面提前看。</p>
+            <button type="button" id="btn-archive-peek" class="px-4 py-2 rounded-full bg-white text-slate-950 text-xs font-semibold hover:bg-white/90 transition">不管剧透，现在就看</button>
+          </div>
+          <div class="text-[11px] opacity-60 mb-3">提示：正文里黑色的涂抹条可以直接用鼠标点开查看</div>
+          <div id="archive-body-text" class="font-serif text-sm sm:text-[15px] leading-[1.95] whitespace-pre-line relative z-10"></div>
+          <div id="archive-margin-box" class="mt-6 pt-4 border-t border-current/15 font-hand text-sm leading-relaxed relative z-10 flex items-start gap-2.5">
+            <i data-lucide="feather" class="w-4 h-4 shrink-0 mt-1 opacity-70"></i>
+            <p id="archive-margin-text"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 sm:px-7 py-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 bg-white/[0.02]">
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-archive-prev" class="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-xs text-white/80 flex items-center gap-1 transition">
+            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+            <span>上一件</span>
+          </button>
+          <span id="archive-counter" class="text-xs text-white/50 px-1">1 / 3</span>
+          <button type="button" id="btn-archive-next" class="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-xs text-white/80 flex items-center gap-1 transition">
+            <span>下一件</span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-archive-goto-char" class="px-3.5 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/12 text-xs text-white flex items-center gap-1.5 transition">
+            <i data-lucide="user" class="w-3.5 h-3.5"></i>
+            <span id="archive-goto-char-label">查看相关人物档案</span>
+          </button>
+          <button type="button" id="btn-archive-ai-expand" class="px-3.5 py-1.5 rounded-full bg-[var(--theme-tint)]/20 hover:bg-[var(--theme-tint)]/35 border border-[var(--theme-tint)]/40 text-xs text-white font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5 text-[var(--theme-tint)]"></i>
+            <span>补充一条相关线索</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 和角色对话窗口 -->
+  <div id="ai-cinema-modal" class="fixed inset-0 z-[82] hidden items-center justify-center bg-black/88 p-3 sm:p-6 backdrop-blur-xl">
+    <div class="relative max-w-5xl w-full bg-[#080A10] text-white border border-white/14 rounded-3xl shadow-[0_32px_100px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col max-h-[94vh]">
+      <div class="relative z-30 px-5 sm:px-7 py-3.5 bg-gradient-to-b from-black/85 to-black/30 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="text-sm font-semibold" id="ai-suite-header-title">人物对话</span>
+          <span id="ai-engine-mode-badge" class="px-2.5 py-0.5 rounded-full bg-white/[0.08] border border-white/10 text-xs text-white/75">当前关系：前期·互相试探</span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btn-shutter-comfy-still" class="px-3.5 py-1.5 rounded-full bg-white/[0.10] hover:bg-white/[0.18] border border-white/15 text-xs font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="camera" class="w-3.5 h-3.5 text-[var(--theme-tint)]"></i>
+            <span id="shutter-btn-label">保存当前画面</span>
+          </button>
+
+          <button type="button" id="btn-toggle-ai-tts" class="px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/12 text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+            <span id="ai-tts-label">语音朗读:开</span>
+          </button>
+
+          <button type="button" id="btn-toggle-script-log" class="px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/12 text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+            <span>聊天记录</span>
+          </button>
+
+          <button type="button" id="btn-toggle-local-cfg" class="px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/12 text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="settings" class="w-3.5 h-3.5 text-[var(--theme-tint)]"></i>
+            <span>AI接口设置</span>
+          </button>
+
+          <button type="button" id="btn-close-ai-cinema" class="p-1.5 rounded-full bg-white/[0.08] hover:bg-white/20 border border-white/12 transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="relative flex-1 min-h-[380px] sm:min-h-[430px] bg-black overflow-hidden flex flex-col justify-end">
+        <canvas id="ai-still-canvas" width="1280" height="720" class="absolute inset-0 w-full h-full object-cover opacity-90"></canvas>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#080A10] via-[#080A10]/45 to-black/25 pointer-events-none"></div>
+
+        <div id="still-download-pill" class="hidden absolute top-4 right-5 z-20 items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-black/75 border border-white/15 backdrop-blur-xl text-xs">
+          <span class="text-white/75">画面已生成</span>
+          <button type="button" id="btn-download-still" class="text-white font-semibold hover:underline">下载图片</button>
+        </div>
+
+        <!-- 本地 AI 接口设置面板 -->
+        <div id="local-model-cfg-drawer" class="hidden absolute inset-x-4 top-3 z-30 p-5 rounded-2xl bg-[#0D1018]/96 border border-white/15 backdrop-blur-2xl shadow-2xl space-y-4 text-xs max-h-[88%] overflow-y-auto custom-scroll">
+          <div class="flex items-center justify-between border-b border-white/10 pb-2.5 gap-2">
+            <div>
+              <div class="font-semibold text-sm">连接你自己的对话与语音模型（可选）</div>
+              <p class="text-[11px] text-white/55 mt-0.5">在线预览无法直接连接你电脑上的私有本地服务，目前默认使用内置角色回复；下载工程包在本地打开后可填入接口地址。</p>
+            </div>
+            <button type="button" id="btn-copy-sys-prompt" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] shrink-0">复制人设提示词</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div class="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
+              <div class="font-semibold text-[var(--theme-tint)]">1. 聊天模型接口</div>
+              <div>
+                <label class="block text-[11px] text-white/50 mb-1">接口地址</label>
+                <input id="cfg-llm-url" type="text" placeholder="本地部署时填写接口地址" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 font-mono text-[11px]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-white/50 mb-1">模型名字</label>
+                <input id="cfg-llm-model" type="text" value="qwen2.5:14b" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 font-mono text-[11px]" />
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
+              <div class="font-semibold text-emerald-300">2. 画面生成接口</div>
+              <div>
+                <label class="block text-[11px] text-white/50 mb-1">ComfyUI 地址</label>
+                <input id="cfg-comfy-url" type="text" placeholder="本地部署时填写地址" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 font-mono text-[11px]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-white/50 mb-1">画幅比例</label>
+                <select id="cfg-comfy-preset" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-[11px]">
+                  <option value="pulid_flux">16:9 横版电影画面 (1280×720)</option>
+                  <option value="ipadapter_sdxl">3:2 横版画面 (1216×832)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
+              <div class="font-semibold text-amber-300">3. 语音朗读接口</div>
+              <div>
+                <label class="block text-[11px] text-white/50 mb-1">TTS 地址</label>
+                <input id="cfg-tts-url" type="text" placeholder="留空默认使用浏览器朗读" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 font-mono text-[11px]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-white/50 mb-1">音色编号</label>
+                <input id="cfg-tts-voice" type="text" value="default" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 font-mono text-[11px]" />
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="btn-save-local-cfg" class="px-4 py-1.5 rounded-full bg-white text-slate-950 font-semibold">保存设置</button>
+          </div>
+        </div>
+
+        <!-- 聊天记录面板 -->
+        <div id="script-log-drawer" class="hidden absolute inset-x-4 top-3 bottom-4 z-30 p-5 rounded-2xl bg-[#0D1018]/96 border border-white/15 backdrop-blur-2xl shadow-2xl flex-col justify-between">
+          <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+            <span class="font-semibold text-sm">刚才的对话记录</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-export-transcript" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs">复制全部对话</button>
+              <button type="button" id="btn-close-script-log" class="px-2.5 py-1 rounded-full bg-white/10 text-xs">关闭记录</button>
+            </div>
+          </div>
+          <div id="script-log-list" class="my-3 flex-1 overflow-y-auto space-y-3 pr-2 text-xs custom-scroll"></div>
+        </div>
+
+        <!-- 角色表情框 + 对话气泡与内心想法 -->
+        <div class="relative z-10 px-5 sm:px-8 pb-6 pt-16 grid grid-cols-1 sm:grid-cols-12 gap-5 items-end">
+          <div class="sm:col-span-3 flex sm:flex-col items-center sm:items-start gap-3.5">
+            <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-white/25 bg-[#F2EAE0] shadow-2xl shrink-0">
+              <img id="ai-live-expr-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="当前表情" class="w-[200%] h-[200%] max-w-none object-cover transition-all duration-500" style="object-position: 0% 0%;" />
+              <span id="ai-live-mood-tag" class="absolute inset-x-0 bottom-0 py-0.5 bg-black/75 text-[11px] text-white text-center">冷淡防备</span>
+            </div>
+
+            <div class="w-full space-y-1.5 text-xs">
+              <div class="flex justify-between text-white/65"><span>戒备心</span><span id="ai-guard-num" class="font-mono">82%</span></div>
+              <div class="h-1.5 w-full bg-white/12 rounded-full overflow-hidden"><div id="ai-guard-bar" class="h-full bg-white/75 transition-all duration-500" style="width:82%"></div></div>
+              <div class="flex justify-between text-[var(--theme-tint)] pt-0.5"><span>信任度</span><span id="ai-trust-num" class="font-mono">24%</span></div>
+              <div class="h-1.5 w-full bg-white/12 rounded-full overflow-hidden"><div id="ai-trust-bar" class="h-full bg-[var(--theme-tint)] transition-all duration-500" style="width:24%"></div></div>
+            </div>
+          </div>
+
+          <div class="sm:col-span-9 space-y-3">
+            <div id="ai-last-user-cue" class="text-xs text-white/55 truncate"></div>
+            <p id="ai-spoken-subtitle" class="font-serif text-lg sm:text-xl font-medium text-white leading-relaxed drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]"></p>
+            <div class="inline-flex items-start gap-2 px-3.5 py-2 rounded-xl bg-white/[0.08] border border-white/12 backdrop-blur-md max-w-2xl">
+              <span class="text-xs font-medium text-[var(--theme-tint)] shrink-0">心里想的是：</span>
+              <p id="ai-inner-subtext" class="text-xs text-white/85 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 sm:px-7 py-4 bg-[#0B0E15] border-t border-white/[0.08] space-y-2.5">
+        <div class="text-[11px] text-white/45">点下面快捷话题，或者直接打字跟TA聊：</div>
+        <div id="ai-quick-cues" class="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs"></div>
+        <form id="ai-chat-form" class="flex items-center gap-2.5">
+          <input id="ai-chat-input" type="text" autocomplete="off" placeholder="输入你想对TA说的话，也可以加括号写动作，比如：（递杯温水）胃还疼吗？" class="flex-1 px-4 py-2.5 rounded-xl bg-white/[0.06] border border-white/12 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-white/35" />
+          <button type="submit" id="btn-send-ai-line" class="px-5 py-2.5 rounded-xl bg-white hover:bg-white/90 text-slate-950 text-sm font-semibold flex items-center gap-1.5 shrink-0 transition">
+            <span>发送</span>
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 上锁的私人日记本弹窗 -->
+  <div id="secret-journal-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/85 p-4 backdrop-blur-xl">
+    <div class="max-w-lg w-full bg-[#0E1118] text-white border border-white/14 rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-[var(--theme-tint)]">私人秘密</div>
+          <h3 id="journal-modal-title" class="font-serif text-base font-bold mt-0.5">上锁的私人日记本</h3>
+        </div>
+        <button type="button" id="btn-close-journal" class="p-1.5 rounded-full bg-white/10 hover:bg-white/20"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div id="journal-locked-pane" class="p-6 space-y-5 text-center">
+        <p id="journal-clue-text" class="text-xs text-white/75 leading-relaxed px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08]"></p>
+        <div id="journal-wheels" class="flex items-center justify-center gap-3"></div>
+        <div class="flex items-center justify-center gap-2.5 pt-1">
+          <button type="button" id="btn-unlock-journal" class="px-5 py-2 rounded-full bg-white text-slate-950 text-xs font-semibold">输密码打开</button>
+          <button type="button" id="btn-bypass-journal" class="px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/12 text-xs text-white/85">跳过密码直接看</button>
+        </div>
+      </div>
+
+      <div id="journal-open-pane" class="hidden p-6 space-y-4">
+        <div class="p-5 rounded-2xl bg-[#F3ECE0] text-[#221C16] space-y-2.5 min-h-[180px]">
+          <div class="flex items-center justify-between text-xs text-[#7C5D38]">
+            <span id="journal-page-meta"></span>
+            <span id="journal-page-num" class="font-mono">1 / 3</span>
+          </div>
+          <h4 id="journal-page-title" class="font-serif text-base font-bold"></h4>
+          <p id="journal-page-content" class="font-hand text-sm leading-relaxed whitespace-pre-line text-[#2D251E]"></p>
+        </div>
+        <div class="flex items-center justify-between">
+          <button type="button" id="btn-journal-prev" class="px-4 py-1.5 rounded-full bg-white/[0.08] text-xs">上一页</button>
+          <button type="button" id="btn-journal-relock" class="text-xs text-white/50 hover:text-white">重新锁上</button>
+          <button type="button" id="btn-journal-next" class="px-4 py-1.5 rounded-full bg-white text-slate-950 font-semibold text-xs">下一页</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 右侧「换书与创作者后台设置」抽屉（收纳示例切换、导入自己的小说、换图与导出大图） -->
+  <div id="studio-drawer-backdrop" class="fixed inset-0 z-[75] hidden bg-black/65 backdrop-blur-sm">
+    <aside id="studio-drawer-panel" class="ml-auto w-full max-w-lg h-full bg-[#0E1118] text-white border-l border-white/12 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 class="font-serif text-base font-bold">作品切换与页面配图设置</h3>
+          <p class="text-[11px] text-white/50">作者后台工具 · 平时读者看书时隐藏</p>
+        </div>
+        <button type="button" id="btn-close-studio-drawer" class="p-2 rounded-full hover:bg-white/10"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="p-6 overflow-y-auto flex-1 space-y-6 text-xs custom-scroll">
+        <!-- A. 切换示例小说或换成自己的小说 -->
+        <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-sm">切换当前展示的小说</span>
+            <button type="button" id="openUploadModalBtn" class="px-3 py-1 rounded-full bg-[#e2b866] text-slate-950 font-semibold text-xs">返回书架选书</button>
+          </div>
+          <p class="text-[11px] text-white/55">当前展示书架中的真实书籍，返回书架可以选择其他书。配图调整仅在本次页面会话中预览。</p>
+          <div id="drawerBookSwitcher" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- B. 修改封面天气氛围 -->
+        <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-2.5">
+          <div class="font-semibold text-sm">调整页面天气动效</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-weather-pick="rain" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20">下雨</button>
+            <button type="button" data-weather-pick="snow" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20">下雪</button>
+            <button type="button" data-weather-pick="sand" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20">黄昏浮尘</button>
+            <button type="button" data-weather-pick="abyss" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20">云雾萤光</button>
+            <button type="button" data-weather-pick="stardust" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20">夜空星光</button>
+            <button type="button" data-weather-pick="mist" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20">清晨薄雾</button>
+          </div>
+        </div>
+
+        <!-- C. 更换背景与人物立绘 -->
+        <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
+          <div class="font-semibold text-sm flex items-center justify-between">
+            <span>更换封面大图与人物照片</span>
+            <button type="button" id="btn-new-char" class="px-3 py-1 rounded-full bg-white text-slate-950 text-xs font-semibold">+ 添加新人物</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label for="upload-world-bg-input" class="cursor-pointer px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center gap-2 transition">
+              <i data-lucide="image" class="w-4 h-4 text-[var(--theme-tint)]"></i>
+              <span>更换封面背景大图</span>
+            </label>
+            <input id="upload-world-bg-input" type="file" accept="image/*" class="hidden" />
+
+            <label for="upload-portrait-input" class="cursor-pointer px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center gap-2 transition">
+              <i data-lucide="user" class="w-4 h-4 text-rose-400"></i>
+              <span>更换当前人物主照</span>
+            </label>
+            <input id="upload-portrait-input" type="file" accept="image/*" class="hidden" />
+          </div>
+        </div>
+
+        <!-- C2. 生图资产库（内部，默认折叠，不参与展示） -->
+        <details class="rounded-2xl bg-white/[0.03] border border-white/10 p-3">
+          <summary class="cursor-pointer text-xs text-white/45">生图资产（内部）</summary>
+          <p class="text-[11px] text-white/45 mt-2 leading-relaxed">三视图、锁脸参考图、历史版本与失败稿都在这里，仅加工排查用，不影响前台展示。</p>
+          <a id="asset-library-link" href="#" target="_blank" rel="noopener" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-[11px] text-white/80">打开资产库</a>
+        </details>
+
+        <!-- D. 更换穿搭画板上的 6 张分解小图 -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-sm">更换穿搭与随身包画板里的小图</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-mode-wireframe" class="px-2.5 py-1 rounded-full bg-white/[0.07] border border-white/12 text-[11px]">拖拽调位置:关</button>
+              <button type="button" id="btn-reset-layout" class="px-2.5 py-1 rounded-full bg-white/[0.07] border border-white/12 text-[11px]">恢复默认位置</button>
+            </div>
+          </div>
+
+          <div id="slot-selector-pills" class="grid grid-cols-3 gap-1.5"></div>
+
+          <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3.5">
+            <div class="flex items-center gap-3">
+              <div class="w-16 h-16 rounded-xl bg-[#EFE6D5] p-1.5 flex items-center justify-center shrink-0">
+                <img id="inspector-slot-thumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="预览" class="max-w-full max-h-full object-contain" />
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div id="inspector-slot-title" class="font-semibold text-sm truncate"></div>
+                <div class="flex items-center gap-2 pt-1">
+                  <label for="slot-upload-input" class="cursor-pointer px-3 py-1 rounded-full bg-white text-slate-950 font-semibold text-[11px]">上传替换这张图</label>
+                  <input id="slot-upload-input" type="file" accept="image/*" class="hidden" />
+                  <button type="button" id="btn-reset-single-slot" class="px-2.5 py-1 rounded-full border border-white/15 text-[11px] text-white/70">恢复原图</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] text-white/50 mb-1">图片去底方式</label>
+                <select id="slot-blend-select" class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/15 text-xs">
+                  <option value="normal">透明背景图 (PNG/WebP)</option>
+                  <option value="multiply">白底图自动融进纸面</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-white/50 mb-1">
+                  <span>图片大小</span><span id="slot-scale-val">100%</span>
+                </div>
+                <input id="slot-scale-range" type="range" min="65" max="140" step="5" value="100" class="w-full accent-white mt-1" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-white/50 mb-1">画板旁边的文字说明（改完实时生效）</label>
+              <input id="slot-note-input" type="text" class="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/15 text-xs" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-white/10 flex items-center justify-end gap-2 bg-black/30">
+        <button type="button" id="btn-export-composite" class="w-full justify-center px-4 py-2.5 rounded-xl bg-white text-slate-950 text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>把当前人物穿搭画板保存为高清大图 (1600×1200)</span>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 5. 换成我的小说弹窗 -->
+  <div id="uploadModal" class="hidden fixed inset-0 z-[85] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-[#151821] border border-white/15 rounded-3xl max-w-xl w-full p-6 text-[#f4efe6] shadow-2xl animate-panel max-h-[90vh] overflow-y-auto custom-scroll select-text">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-editorial text-xl font-bold">换成我自己的小说</h2>
+        <button type="button" id="closeUploadModalBtn" class="p-1.5 rounded-full hover:bg-white/10 text-white/70">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-white/65 leading-relaxed mb-4">
+        填好你的书名、简介、主角名字和第一章正文，再配一张横版背景图，整个网站就会立刻变成你这部小说的专属页面。
+      </p>
+
+      <form id="customBookForm" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-white/75 mb-1">小说书名 *</label>
+            <input id="customTitleInput" type="text" required value="云海浮城志" maxlength="18" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-sm outline-none focus:border-white/40" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/75 mb-1">作者 / 题材说明</label>
+            <input id="customAuthorInput" type="text" value="奇幻长篇 · 连载中" maxlength="24" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-sm outline-none focus:border-white/40" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-white/75 mb-1">小说标签（逗号隔开）</label>
+            <input id="customTagsInput" type="text" value="东方奇幻, 悬疑冒险, 群像" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-sm outline-none focus:border-white/40" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/75 mb-1">封面天气效果</label>
+            <select id="customWeatherSelect" class="w-full px-3.5 py-2 rounded-xl bg-[#1e2230] border border-white/15 text-sm outline-none">
+              <option value="mist">清晨薄雾</option>
+              <option value="rain">下雨</option>
+              <option value="snow">下雪</option>
+              <option value="sand">黄昏浮尘</option>
+              <option value="stardust">夜空星光</option>
+              <option value="abyss">云雾萤光</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-white/75 mb-1">一句话故事简介</label>
+          <input id="customLoglineInput" type="text" value="每一座漂浮在云海上的城池，都藏着一段被抹去名字的旧历史。" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-sm outline-none focus:border-white/40" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-white/75 mb-1">主角姓名与身份</label>
+            <input id="customCharNameInput" type="text" value="沈星河 · 观云司祭" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-sm outline-none focus:border-white/40" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/75 mb-1">主角代表台词</label>
+            <input id="customCharQuoteInput" type="text" value="“云层底下的雨，是我们寄给旧大地的信。”" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-sm outline-none focus:border-white/40" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-white/75 mb-1">第一章正文（直接粘贴，回车分段即可）</label>
+          <textarea id="customChapterBodyInput" rows="4" class="w-full px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-xs leading-relaxed outline-none focus:border-white/40">早钟敲响的时候，浮城边缘的石栏杆上还结着昨晚的白霜。
+年轻的观云司祭摊开手里的旧航图，听见脚下三千丈深的云海里传来了巨鲸翻身的低鸣。</textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs text-white/75 mb-1">上传一张 16:9 横版封面背景图（可选）</label>
+          <input id="customImageInput" type="file" accept="image/*" class="w-full text-xs text-white/70 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-full file:border-0 file:text-xs file:bg-white/15 file:text-white hover:file:bg-white/25 cursor-pointer" />
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" id="cancelUploadModalBtn" class="px-4 py-2 rounded-full text-xs bg-white/10 hover:bg-white/15 transition">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-full text-xs font-semibold bg-[#f3efe6] text-[#14161d] hover:opacity-90 transition">
+            生成我的小说专属页
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. 高清大图保存预览 / 添加新人物 / 修改人物资料弹窗 -->
+  <div id="export-composite-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+    <div class="max-w-5xl w-full bg-[#11141C] text-white border border-white/15 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <h3 class="font-serif text-base font-bold">人物穿搭与随身包设定大图预览（1600 × 1200）</h3>
+        <div class="flex items-center gap-2.5">
+          <button type="button" id="btn-export-paper-style" class="px-3.5 py-1.5 text-xs border border-white/20 rounded-full">底纸：暖米色纸</button>
+          <button type="button" id="btn-download-composite-png" class="px-4 py-1.5 text-xs font-semibold bg-white text-slate-950 rounded-full flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>下载 PNG 图片</span>
+          </button>
+          <button type="button" id="btn-close-export-modal" class="p-1.5 border border-white/20 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <div class="p-4 overflow-auto flex-1 flex items-center justify-center bg-black/70">
+        <img id="export-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="预览图" class="max-h-[75vh] w-auto max-w-full object-contain rounded-lg shadow-2xl" />
+      </div>
+    </div>
+  </div>
+
+  <div id="create-char-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+    <div class="max-w-lg w-full bg-[#11141C] text-white border border-white/15 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <h3 class="font-serif text-base font-bold">给这本书添加新人物</h3>
+        <button type="button" id="btn-close-create" class="p-1.5 border border-white/20 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="create-char-form" class="p-6 space-y-3.5 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-white/50 mb-1">人物姓名 *</label><input id="new-char-name" type="text" required class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg" /></div>
+          <div><label class="block text-white/50 mb-1">一句话标签 *</label><input id="new-char-tier" type="text" required placeholder="如：高冷法医" class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-white/50 mb-1">所属部门/门派</label><input id="new-char-faction" type="text" class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg" /></div>
+          <div><label class="block text-white/50 mb-1">代表颜色</label><input id="new-char-color" type="color" value="#5E9EFF" class="w-full h-9 bg-transparent border border-white/15 rounded-lg cursor-pointer" /></div>
+        </div>
+        <div><label class="block text-white/50 mb-1">身份与外貌描述 *</label><input id="new-char-role" type="text" required class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg" /></div>
+        <div><label class="block text-white/50 mb-1">口头禅 / 代表台词</label><input id="new-char-quote" type="text" class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg" /></div>
+        <div><label class="block text-white/50 mb-1">随身物品（逗号隔开）</label><input id="new-char-items" type="text" class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg" /></div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btn-cancel-create" class="px-4 py-2 border border-white/20 rounded-full">取消</button>
+          <button type="submit" class="px-5 py-2 bg-white text-slate-950 font-semibold rounded-full">确认添加</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="edit-char-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+    <div class="max-w-lg w-full bg-[#11141C] text-white border border-white/15 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between">
+        <h3 class="font-serif text-base font-bold">修改人物文字资料</h3>
+        <button type="button" id="btn-close-edit" class="p-1.5 border border-white/20 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="edit-char-form" class="p-6 space-y-3 text-xs overflow-auto custom-scroll">
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-white/50 mb-1">人物标签</label><input id="edit-char-tier" type="text" class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg" /></div>
+          <div><label class="block text-white/50 mb-1">代表颜色</label><input id="edit-char-color" type="color" class="w-full h-9 bg-transparent border border-white/15 rounded-lg cursor-pointer" /></div>
+        </div>
+        <div><label class="block text-white/50 mb-1">身份说明</label><input id="edit-char-role" type="text" class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg" /></div>
+        <div><label class="block text-white/50 mb-1">代表台词</label><input id="edit-char-quote" type="text" class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg" /></div>
+        <div><label class="block text-white/50 mb-1">表面给人的印象</label><textarea id="edit-char-surface" rows="2" class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg"></textarea></div>
+        <div><label class="block text-white/50 mb-1">私下真实的一面</label><textarea id="edit-char-core" rows="2" class="w-full px-3 py-2 bg-white/5 border border-white/15 rounded-lg"></textarea></div>
+        <div id="edit-stats-sliders" class="grid grid-cols-2 gap-3 pt-1"></div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btn-cancel-edit" class="px-4 py-2 border border-white/20 rounded-full">取消</button>
+          <button type="submit" class="px-5 py-2 bg-white text-slate-950 font-semibold rounded-full">保存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./js/local-ai-bridge.js"></script>
+  <script src="./js/library-data.js"></script>
+  <script src="./js/fusion-app.js"></script>
+</body>
+</html>

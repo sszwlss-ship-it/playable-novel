@@ -1,0 +1,2637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>穿书 · 跨界流媒体典藏馆</title>
+  <!-- v2 修复：原版只引 tailwind.build.css，没引 tokens.css，字体分层/颜色令牌全部失效。
+       顺序很关键：tailwind.build.css 的 base 会给 html 设 font-family:ui-sans-serif，
+       tokens.css 的 html,body 规则和它同优先级，所以 tokens.css 必须放在**后面**才能赢。
+       放前面就会被 Tailwind base 覆盖——这是第一版没生效的原因。 -->
+  <link rel="stylesheet" href="./assets/tailwind.build.css" />
+  <link rel="stylesheet" href="./assets/tokens.css" />
+  <script src="./assets/vendor/lucide.min.js"></script>
+  <script>
+    // 首次访问先进开屏（宇宙 → 书架）。先把页面藏起来，避免书架闪一下再跳走。
+    // 从开屏回来时（?from=intro）改成淡入，接住开屏结尾那张剧照。
+    // 书架为空、开了「减少动效」、或带 ?nointro=1 时不跳，由主脚本把类去掉。
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search);
+        if (q.get("from") === "intro") {
+          document.documentElement.classList.add("from-intro");
+          return;
+        }
+        var played = sessionStorage.getItem("intro_played") === "1";
+        if (!played && q.get("nointro") !== "1") {
+          document.documentElement.classList.add("pre-intro");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg-primary: #080b12;
+      --card-glass: rgba(255, 255, 255, 0.07);
+      --card-border: rgba(255, 255, 255, 0.13);
+      --gold-line: rgba(212, 180, 131, 0.18);
+      --gold-bright: #d4b483;
+      --accent: #5E9EFF;
+      --text-main: rgba(255, 255, 255, 0.93);
+      --text-sub: rgba(255, 255, 255, 0.60);
+      --amber-warn: #fbbf24;
+      --aura-primary: rgba(217, 119, 6, 0.22);
+      --aura-secondary: rgba(94, 158, 255, 0.14);
+      --ease-stream: cubic-bezier(0.4, 0, 0.2, 1);
+      --font-serif-cn: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 开场动画接管期间先不画书架，避免闪一下 */
+    .pre-intro body { visibility: hidden; }
+    /* 从开屏回来：书架淡入，接住开屏结尾那张剧照 */
+    .from-intro body { opacity: 0; transition: opacity .7s ease-out; }
+
+    /* v2 修复：原来写的是 var(--font-serif-cn)，这个变量在 tokens.css 里不存在，
+       于是 font-family 整条声明失效，卡片书名被 Tailwind 的 font-sans 顶成黑体。
+       改用 tokens.css 里真实存在的 --font-content，并加 !important 压过 Tailwind 的
+       font-sans 工具类——书名必须用宋体，这是「书卷气」的唯一来源。 */
+    .font-editorial {
+      font-family: var(--font-content) !important;
+    }
+
+    /* 方案 E：千书千色·光谱变色龙全局呼吸环境光 */
+    .ambient-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      transition: background 0.85s var(--ease-stream);
+      background:
+        radial-gradient(ellipse 68% 54% at 18% 8%, var(--aura-primary) 0%, transparent 62%),
+        radial-gradient(ellipse 62% 48% at 86% 18%, var(--aura-secondary) 0%, transparent 58%),
+        radial-gradient(ellipse 85% 55% at 50% 100%, rgba(15, 23, 42, 0.55) 0%, transparent 70%);
+    }
+
+    /* 方案 G：1px 暗金博物志建筑参考网格细线 */
+    .codex-grid-lines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      max-width: 1480px;
+      margin: 0 auto;
+      border-left: 1px solid rgba(212, 180, 131, 0.07);
+      border-right: 1px solid rgba(212, 180, 131, 0.07);
+    }
+
+    .codex-rule {
+      position: relative;
+      border-top: 1px solid var(--gold-line);
+    }
+
+    .codex-rule::before,
+    .codex-rule::after {
+      content: "✦";
+      position: absolute;
+      top: -7px;
+      font-size: 9px;
+      color: rgba(212, 180, 131, 0.55);
+      line-height: 1;
+    }
+    .codex-rule::before { left: 0; }
+    .codex-rule::after { right: 0; }
+
+    /* 35mm 胶片微颗粒层 */
+    .film-grain {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.065) 0.75px, transparent 0.75px);
+      background-size: 12px 12px;
+    }
+
+    @keyframes pageFadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-enter {
+      animation: pageFadeIn 0.7s var(--ease-stream) forwards;
+    }
+
+    @keyframes cardFadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-enter {
+      animation: cardFadeIn 0.45s var(--ease-stream) both;
+    }
+
+    /* visionOS 1px 光学折射液态玻璃顶栏 */
+    .glass-nav {
+      background: linear-gradient(180deg, rgba(8, 11, 18, 0.88) 0%, rgba(8, 11, 18, 0.65) 100%);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border-bottom: 1px solid rgba(212, 180, 131, 0.14);
+      box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    /* 搜索框宽度伸缩交互：240px -> 360px */
+    .search-shell {
+      width: 240px;
+      max-width: 100%;
+      transition: width 0.3s var(--ease-stream), border-color 0.3s var(--ease-stream), box-shadow 0.3s var(--ease-stream), background-color 0.3s var(--ease-stream);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .search-shell:focus-within {
+      width: 360px;
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(94, 158, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    @media (max-width: 768px) {
+      .search-shell,
+      .search-shell:focus-within {
+        width: 100%;
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Hero 宽银幕融合遮罩 */
+    .hero-stage-scrim {
+      background:
+        linear-gradient(90deg, #080b12 0%, rgba(8, 11, 18, 0.88) 34%, rgba(8, 11, 18, 0.28) 68%, rgba(8, 11, 18, 0.62) 100%),
+        linear-gradient(180deg, rgba(8, 11, 18, 0.58) 0%, rgba(8, 11, 18, 0.04) 36%, rgba(8, 11, 18, 0.76) 82%, #080b12 100%);
+    }
+
+    /* v2 新增：巨幕氛围底光
+       ------------------------------------------------------------------------
+       解决的问题：没有 16:9 剧照的书，巨幕会退化成一块棕黑纯色渐变 + 白字。
+       首屏是这个产品最强的位置，不能因为数据缺图就让它看起来像没做完。
+
+       做法：三层叠加撑出体积感——
+         1. 主光斑：右上方的暖色径向光，模拟一盏灯打在书页上
+         2. 竖向光柱：两道很淡的斜向光带，给画面纵向纵深
+         3. 底部地平线：一条极暗的暖色带，暗示「地面」，避免画面发飘
+       有剧照时 JS 会加 .has-artwork，氛围层降透明度只做体积光。
+
+       颜色全部走 var(--aura-primary) / var(--accent-glow)，
+       这两个由 applyChameleonAura() 按书写入，所以每本书的氛围色不同。 */
+    .hero-ambient {
+      background:
+        radial-gradient(120% 90% at 78% 18%, color-mix(in srgb, var(--accent-glow) 34%, transparent) 0%, transparent 58%),
+        radial-gradient(90% 70% at 12% 92%, color-mix(in srgb, var(--aura-secondary) 26%, transparent) 0%, transparent 62%),
+        linear-gradient(115deg, transparent 38%, color-mix(in srgb, var(--accent-glow) 7%, transparent) 47%, transparent 56%),
+        linear-gradient(105deg, transparent 62%, color-mix(in srgb, var(--accent-glow) 5%, transparent) 70%, transparent 78%),
+        linear-gradient(180deg, #0b0f17 0%, #10141c 46%, #0a0d13 100%);
+      transition: opacity 0.6s var(--ease);
+    }
+    /* 有真剧照时：氛围层只留 35% 透明度，贡献一点体积光不抢戏 */
+    #heroBillboardSection.has-artwork .hero-ambient { opacity: 0.35; }
+
+    .hero-backdrop-img {
+      transition: opacity 0.5s var(--ease-stream), transform 7s ease-out;
+    }
+
+    /* 液态光学筛选船坞 */
+    .liquid-dock {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.025) 100%);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(212, 180, 131, 0.16);
+      box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    /* 筛选标签按钮 */
+    .filter-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: var(--text-sub);
+      transition: all 0.25s var(--ease-stream);
+      white-space: nowrap;
+    }
+
+    .filter-chip:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(212, 180, 131, 0.38);
+    }
+
+    .filter-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(94, 158, 255, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      font-weight: 600;
+    }
+
+    /* 三合一顶配 16:9 电影/3A概念卡片（光学玻璃折射边 + 暗金微光衬线） */
+    .book-card {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: var(--card-glass);
+      border: 1px solid rgba(212, 180, 131, 0.18);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow:
+        0 14px 34px -10px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 255, 255, 0.20);
+      transition: transform 0.3s var(--ease-stream), box-shadow 0.3s var(--ease-stream), border-color 0.3s var(--ease-stream);
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    .book-card:hover,
+    .book-card.is-expanded {
+      transform: scale(1.05);
+      z-index: 30;
+      border-color: rgba(212, 180, 131, 0.58);
+      box-shadow:
+        0 28px 64px -12px rgba(0, 0, 0, 0.92),
+        0 0 28px -4px var(--card-glow, rgba(94, 158, 255, 0.35)),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+
+    .book-cover-layer {
+      position: absolute;
+      inset: 0;
+      transition: transform 0.55s var(--ease-stream), filter 0.35s var(--ease-stream);
+    }
+
+    .book-cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    .book-card:hover .book-cover-layer,
+    .book-card.is-expanded .book-cover-layer {
+      transform: scale(1.07);
+      filter: brightness(0.28) saturate(1.18) blur(3px);
+    }
+
+    .book-poster-vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(6, 9, 15, 0.44) 0%, rgba(6, 9, 15, 0.0) 35%, rgba(6, 9, 15, 0.42) 64%, rgba(6, 9, 15, 0.94) 100%),
+        linear-gradient(90deg, rgba(6, 9, 15, 0.56) 0%, rgba(6, 9, 15, 0.12) 52%, transparent 100%);
+      transition: opacity 0.25s var(--ease-stream);
+    }
+
+    .book-idle-caption {
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      padding: 16px 16px 13px;
+      transition: opacity 0.25s var(--ease-stream);
+    }
+
+    .book-card:hover .book-idle-caption,
+    .book-card.is-expanded .book-idle-caption,
+    .book-card:hover .book-poster-vignette,
+    .book-card.is-expanded .book-poster-vignette,
+    .book-card:hover .book-top-badges,
+    .book-card.is-expanded .book-top-badges {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .book-top-badges {
+      transition: opacity 0.22s var(--ease-stream);
+    }
+
+    /* 悬停详情液态毛玻璃面板 */
+    .book-hover-panel {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(9, 13, 22, 0.78) 0%, rgba(7, 10, 17, 0.95) 100%);
+      backdrop-filter: blur(14px) saturate(165%);
+      -webkit-backdrop-filter: blur(14px) saturate(165%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s var(--ease-stream);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px;
+    }
+
+    .book-card:hover .book-hover-panel,
+    .book-card.is-expanded .book-hover-panel {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* v2 新增：「更多」菜单。
+       菜单是 .book-hover-panel 的子元素，而面板是 inset:0 铺满卡片的，
+       所以菜单不能往上弹出（会被卡片上边界裁掉）。改成贴在按钮上方、
+       在面板内部展开，并给面板开 overflow 让它能露出来。 */
+    .book-more-menu {
+      max-height: 260px;
+      overflow-y: auto;
+      animation: moreMenuIn 0.16s var(--ease-out);
+    }
+    @keyframes moreMenuIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    /* 菜单展开时，面板内容区让位，菜单本身不参与 flex 压缩 */
+    .book-hover-panel:has(.book-more-menu:not(.hidden)) {
+      overflow: visible;
+    }
+
+    /* 方案 F：Netflix × 暗金博物志 巨型镂空金属描边排行数字 */
+    .rank-hollow-num {
+      font-family: "Inter", system-ui, sans-serif;
+      font-weight: 900;
+      font-size: 138px;
+      line-height: 0.85;
+      letter-spacing: -0.06em;
+      color: rgba(8, 11, 18, 0.78);
+      -webkit-text-stroke: 2.2px rgba(212, 180, 131, 0.52);
+      text-shadow: 0 12px 28px rgba(0, 0, 0, 0.85);
+      user-select: none;
+      transition: -webkit-text-stroke-color 0.3s var(--ease-stream), transform 0.3s var(--ease-stream);
+    }
+
+    .rank-item-wrap:hover .rank-hollow-num {
+      -webkit-text-stroke-color: #5E9EFF;
+      transform: translateY(-4px) scale(1.03);
+    }
+
+    /* 卡片底部 2px 阅读/解析暗金进度细条 */
+    .reading-progress-track {
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      height: 2.5px;
+      background: rgba(255, 255, 255, 0.08);
+      z-index: 15;
+    }
+
+    .reading-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #d4b483 0%, #5E9EFF 100%);
+    }
+
+    /* 毛玻璃弹窗 */
+    .glass-modal-card {
+      background: rgba(12, 16, 27, 0.94);
+      backdrop-filter: blur(28px) saturate(175%);
+      -webkit-backdrop-filter: blur(28px) saturate(175%);
+      border: 1px solid rgba(212, 180, 131, 0.22);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .generative-jacket {
+      background-image:
+        linear-gradient(125deg, rgba(212, 180, 131, 0.10) 0%, transparent 36%),
+        repeating-linear-gradient(-35deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 14px);
+    }
+  </style>
+</head>
+<body class="selection:bg-[#5E9EFF]/30 selection:text-white">
+  <!-- 动态变色龙光谱背景 + 1px 暗金建筑参考线 -->
+  <div class="ambient-backdrop" id="ambientBackdrop"></div>
+  <div class="codex-grid-lines"></div>
+
+  <!-- 1. 顶部固定导航栏 -->
+  <header class="glass-nav fixed top-0 inset-x-0 z-40">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- 左侧：Logo文字“穿书” + 典藏分馆快速切换 -->
+      <div class="flex items-center gap-5 shrink-0">
+        <button id="logoResetBtn" type="button" class="flex items-center gap-2.5 text-left group focus:outline-none" title="返回书架顶部并重置筛选">
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center bg-white/[0.07] border border-[#d4b483]/35 text-[#d4b483] group-hover:bg-[#5E9EFF] group-hover:text-white group-hover:border-[#5E9EFF] transition-all duration-300 shadow-inner">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <span class="font-editorial text-base sm:text-lg font-bold tracking-wider text-white/95 block leading-none">穿书</span>
+            <span id="shelfCountSub" class="text-[10px] tracking-[0.18em] uppercase text-[#d4b483]/80 mt-1 block leading-none">STREAMING ARCHIVE</span>
+          </div>
+        </button>
+
+        <!-- 严肃名著 × 幻想网文 分馆频道切换器 -->
+        <nav aria-label="分馆频道" class="hidden xl:flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/[0.09]">
+          <button type="button" data-realm="all" class="realm-tab px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white transition-all">全馆混排</button>
+          <button type="button" data-realm="literary" class="realm-tab px-3 py-1 rounded-full text-xs font-medium text-white/60 hover:text-white transition-all">传世名著馆</button>
+          <button type="button" data-realm="webnovel" class="realm-tab px-3 py-1 rounded-full text-xs font-medium text-white/60 hover:text-white transition-all">幻想网文馆</button>
+        </nav>
+      </div>
+
+      <!-- 中间：搜索框（聚焦从240px平滑扩展至360px） -->
+      <div class="flex-1 flex justify-center min-w-0 px-1">
+        <div class="search-shell rounded-full h-9 sm:h-10 px-3.5 flex items-center gap-2">
+          <i data-lucide="search" class="w-4 h-4 text-white/45 shrink-0"></i>
+          <input
+            id="searchInput"
+            type="text"
+            autocomplete="off"
+            placeholder="搜索书名、作者、人物、标签..."
+            class="bg-transparent border-none outline-none text-[13px] text-white/90 placeholder:text-white/45 w-full min-w-0"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            class="hidden w-5 h-5 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center text-white/70 transition-colors shrink-0"
+            title="清空搜索"
+          >
+            <i data-lucide="x" class="w-3 h-3"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 右侧：功能按钮组 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <a
+          href="./process.html"
+          class="h-9 px-3 sm:px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/[0.12] text-xs font-medium text-white/85 flex items-center gap-1.5 transition-all"
+          title="流水线加工中心：跑解说、重试失败片、看队列"
+        >
+          <i data-lucide="factory" class="w-3.5 h-3.5 text-[#d4b483]"></i>
+          <span class="hidden sm:inline">加工中心</span>
+        </a>
+
+        <a
+          href="./settings.html"
+          class="h-9 px-3 sm:px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/[0.12] text-xs font-medium text-white/85 flex items-center gap-1.5 transition-all"
+          title="典藏规制与设置：标签体系、生成参数、阶段开关"
+        >
+          <i data-lucide="settings-2" class="w-3.5 h-3.5 text-[#d4b483]"></i>
+          <span class="hidden sm:inline">设置</span>
+        </a>
+
+        <button
+          id="localLibraryBtn"
+          type="button"
+          class="h-9 px-3 sm:px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/[0.12] text-xs font-medium text-white/85 flex items-center gap-1.5 transition-all"
+          title="查看当前输入目录中的书"
+        >
+          <i data-lucide="folder-open" class="w-3.5 h-3.5 text-[#d4b483]"></i>
+          <span class="hidden sm:inline">本地书库</span>
+        </button>
+
+        <button
+          id="importBookBtn"
+          type="button"
+          class="h-9 px-3.5 sm:px-4 rounded-full bg-[#5E9EFF] hover:bg-[#4b8df8] text-xs font-semibold text-white flex items-center gap-1.5 shadow-lg shadow-[#5E9EFF]/25 transition-all"
+          title="上传 txt 触发切章与人物分析任务"
+        >
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">导入新书</span>
+        </button>
+
+        <button
+          id="taskStatusBtn"
+          type="button"
+          class="relative h-9 px-3 sm:px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/[0.12] text-xs font-medium text-white/85 flex items-center gap-1.5 transition-all"
+          title="查看切章/分析/生图进度"
+        >
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="hidden md:inline">任务状态</span>
+          <span id="taskBadge" class="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-white/10 text-white/85 leading-none">—</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 方案 E + G：全画幅光谱自适应焦点巨幕 (Chameleon Hero Stage)
+       v2 评审调整：首屏巨幕原本是「最弱的位置放了最强的期待」——
+       4 本书有 16:9 剧照时质感很好，但没有封面的书会退化成一块棕黑纯色渐变，
+       上面浮着白字，像没做完。首屏轮播到无图的书时，第一印象直接崩掉。
+       这里加一层 hero-ambient：无图时用径向光斑 + 竖向光柱撑住氛围，
+       有图时它退到剧照下面只贡献一点体积光。 -->
+  <section id="heroBillboardSection" class="relative w-full min-h-[395px] sm:min-h-[450px] pt-16 flex items-end overflow-hidden">
+    <div class="absolute inset-0 z-0">
+      <img
+        id="heroBackdropImg"
+        style="display:none"
+        alt="焦点藏书宽银幕概念剧照"
+        class="hero-backdrop-img w-full h-full object-cover object-center scale-[1.02]"
+      />
+      <!-- v2 新增：氛围底光。无剧照时它就是主视觉，有剧照时只做体积光 -->
+      <div id="heroAmbient" class="hero-ambient absolute inset-0"></div>
+      <div class="film-grain absolute inset-0 opacity-40"></div>
+      <div class="hero-stage-scrim absolute inset-0"></div>
+    </div>
+
+    <!-- 巨幕前景排印与微缩选片器 -->
+    <div class="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-8 pb-6 pt-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+      <div class="max-w-2xl space-y-3">
+        <!-- 顶部博物志卷标与高能荣誉徽章 -->
+        <div class="flex flex-wrap items-center gap-2 text-[11px] tracking-widest uppercase">
+          <span id="heroRealmBadge" class="px-2.5 py-0.5 rounded-full bg-[#d4b483]/20 border border-[#d4b483]/45 text-[#f3dfc1] font-semibold">
+            CODEX SPOTLIGHT · 幻想神作
+          </span>
+          <span id="heroHonorHook" class="px-2 py-0.5 rounded bg-white/[0.08] border border-white/[0.14] text-white/85 font-medium">
+            殿堂选书
+          </span>
+          <span id="heroCategoryMeta" class="text-white/60 font-medium">正在读取书架…</span>
+        </div>
+
+        <!-- 宋刻电影大字片名 + 作者朱砂钤印
+             v2 评审调整：字号从 text-6xl(60px) 降到 text-5xl(48px)，并限死两行。
+             原来的 60px 遇到长书名会占满首屏两行、把按钮挤出视口。 -->
+        <div class="flex items-baseline gap-3.5 flex-wrap">
+          <h1 id="heroTitle" class="font-editorial text-3xl sm:text-5xl font-black tracking-[0.12em] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.9)] line-clamp-2 max-w-2xl">
+            载入中…
+          </h1>
+          <span id="heroAuthorSeal" class="px-2.5 py-0.5 rounded border border-red-400/45 bg-red-950/55 text-red-200/95 text-xs font-editorial tracking-widest"></span>
+        </div>
+
+        <!-- v2 新增：番外/完结这类版本标记，独立一行，不混进书名 -->
+        <div id="heroMarks" class="flex flex-wrap items-center gap-1.5" hidden></div>
+
+        <!-- 核心规格与琥珀色排雷胶囊
+             v2：去掉「主角：」和两个 ✦ 分隔符。原版一行 4 组信息挤在一起，
+             权重相同，用户不知道先看哪个。现在只留规格 + 调性 + 排雷。 -->
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <span id="heroSpecs" class="text-[#f3dfc1] font-medium"></span>
+          <span id="heroTone" class="text-[#93c5fd]"></span>
+          <span id="heroMoodPill" class="px-2 py-0.5 rounded-md bg-[#fbbf24]/15 border border-[#fbbf24]/35 text-[#fbbf24] text-[11px] font-medium"></span>
+          <span id="heroProtagonist" class="text-white/60"></span>
+        </div>
+
+        <!-- 文学导语 Logline -->
+        <p id="heroLogline" class="text-sm sm:text-[15px] text-white/80 leading-relaxed max-w-xl"></p>
+
+        <!-- 主次操作按钮组 -->
+        <div class="pt-1.5 flex flex-wrap items-center gap-3">
+          <button
+            id="heroReadBtn"
+            type="button"
+            disabled
+            class="h-10 sm:h-11 px-6 rounded-full bg-white hover:bg-[#f3dfc1] text-[#080b12] text-xs sm:text-sm font-bold flex items-center gap-2 shadow-[0_8px_28px_rgba(255,255,255,0.22)] transition-all disabled:opacity-50 disabled:cursor-wait"
+          >
+            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+            <span>立即开始阅读</span>
+          </button>
+          <button
+            id="heroGraphBtn"
+            type="button"
+            class="h-10 sm:h-11 px-5 rounded-full bg-white/[0.10] hover:bg-white/[0.18] backdrop-blur-md border border-[#d4b483]/35 text-white text-xs sm:text-sm font-medium flex items-center gap-2 transition-all"
+          >
+            <i data-lucide="git-fork" class="w-4 h-4 text-[#d4b483]"></i>
+            <span>查看人物图谱</span>
+          </button>
+          <button
+            id="heroExportBtn"
+            type="button"
+            class="h-10 sm:h-11 px-4 rounded-full bg-white/[0.06] hover:bg-white/[0.14] backdrop-blur-md border border-white/[0.14] text-white/85 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-all"
+          >
+            <i data-lucide="download" class="w-4 h-4 text-emerald-400"></i>
+            <span>导出分析</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 右下角：7部跨界代表作微缩光谱切换器 -->
+      <div class="flex flex-col items-end gap-1.5 shrink-0 max-w-full lg:max-w-[500px]">
+        <span class="text-[10px] tracking-[0.22em] uppercase text-[#d4b483]/70 hidden sm:block">SPECTRAL STAGE SELECTOR · 点击切换全屏光谱</span>
+        <div id="heroThumbsBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full">
+          <!-- JS 动态渲染微缩剧照切换卡 -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主内容容器 -->
+  <main class="page-enter relative z-10 max-w-[1440px] mx-auto pt-3 pb-24 px-4 sm:px-8">
+    <!-- 2. 液态光学筛选与排序船坞（支持多选 OR 逻辑 + 移动端分馆切换） -->
+    <section aria-label="多维度筛选与排序" class="mb-8">
+      <div class="liquid-dock p-2.5 sm:px-4 sm:py-3 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- 左侧：可横向滚动的多选标签组 -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 pr-2" id="filterTagBar">
+          <!-- JS 动态渲染多维度标签（同时涵盖严肃文学与网文核心维度） -->
+        </div>
+
+        <!-- 右侧：状态提示 + 排序按钮组 -->
+        <div class="flex items-center justify-between lg:justify-end gap-3 shrink-0">
+          <span id="activeFilterHint" class="text-xs text-white/50 hidden sm:inline">多维标签并联筛选 (OR)</span>
+          <div class="flex items-center gap-1 p-1 rounded-xl bg-black/40 border border-white/[0.10]" role="group" aria-label="排序方式">
+            <span class="text-[11px] text-[#d4b483]/75 px-2 flex items-center gap-1">
+              <i data-lucide="arrow-up-down" class="w-3 h-3"></i>
+              排序
+            </span>
+            <button type="button" data-sort="recent" class="sort-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-[#5E9EFF] text-white">最近添加</button>
+            <button type="button" data-sort="words" class="sort-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-white/65 hover:text-white">字数</button>
+            <button type="button" data-sort="chapters" class="sort-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-white/65 hover:text-white">章节数</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 空状态（当前无书时居中显示） -->
+    <section id="emptyLibraryState" class="hidden py-28 flex-col items-center justify-center text-center">
+      <div class="w-20 h-20 rounded-2xl bg-white/[0.06] border border-[#d4b483]/30 flex items-center justify-center text-4xl mb-5 shadow-inner">
+        📚
+      </div>
+      <h2 class="text-xl font-semibold text-white/90 mb-2">📚 还没有添加小说</h2>
+      <p class="text-sm text-white/55 max-w-md mb-7">导入本地 TXT 原著自动执行切章、人物图谱抽取与 16:9 概念剧照封面生成，或直接扫描本地输入书库。</p>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="emptyImportBtn" type="button" class="px-5 py-2.5 rounded-full bg-[#5E9EFF] hover:bg-[#4b8df8] text-sm font-medium text-white flex items-center gap-2 shadow-lg shadow-[#5E9EFF]/25 transition-all">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          导入新书
+        </button>
+        <button id="emptyScanBtn" type="button" class="px-5 py-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/[0.14] text-sm font-medium text-white/90 flex items-center gap-2 transition-all">
+          <i data-lucide="folder-search" class="w-4 h-4 text-[#d4b483]"></i>
+          扫描本地书库
+        </button>
+      </div>
+    </section>
+
+    <!-- 筛选无匹配结果提示 -->
+    <section id="noFilterMatchState" class="hidden py-20 flex-col items-center justify-center text-center">
+      <div class="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/[0.12] flex items-center justify-center text-white/60 mb-4">
+        <i data-lucide="search-x" class="w-7 h-7"></i>
+      </div>
+      <h3 class="text-base font-medium text-white/90 mb-1">未找到符合当前筛选条件的小说</h3>
+      <p id="noMatchDesc" class="text-xs text-white/55 mb-5">请尝试调整搜索词、切换分馆频道或清除部分筛选标签</p>
+      <button id="resetFiltersBtn" type="button" class="px-4 py-2 rounded-full bg-[#5E9EFF]/20 hover:bg-[#5E9EFF]/30 border border-[#5E9EFF]/40 text-xs font-medium text-[#5E9EFF] transition-all">
+        重置全部筛选
+      </button>
+    </section>
+
+    <!-- 方案 F：殿堂封神榜 · 巨型金属描边镂空数字排行轨 -->
+    <section id="topRankedSection" class="mb-12">
+      <div class="codex-rule pt-6 mb-4 flex items-end justify-between">
+        <div>
+          <span class="text-[10px] tracking-[0.24em] uppercase text-[#d4b483] font-semibold block mb-1">VOL. I · PANTHEON TOP RANKING</span>
+          <div class="flex items-center gap-2.5">
+            <h2 class="font-editorial text-xl sm:text-2xl font-bold tracking-wider text-white/95">跨界殿堂封神榜</h2>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#d4b483]/15 border border-[#d4b483]/35 text-[#f3dfc1]">名著 × 神作混排</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            data-rail-scroll="prev"
+            data-rail-target="rail-top-ranked"
+            class="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.15] border border-[#d4b483]/25 flex items-center justify-center text-white/85 transition-all"
+            aria-label="榜单向左翻页"
+          >
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <button
+            type="button"
+            data-rail-scroll="next"
+            data-rail-target="rail-top-ranked"
+            class="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.15] border border-[#d4b483]/25 flex items-center justify-center text-white/85 transition-all"
+            aria-label="榜单向右翻页"
+          >
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="rail-top-ranked" class="flex items-center gap-6 overflow-x-auto no-scrollbar py-4 px-2 scroll-smooth">
+        <!-- JS 动态渲染带巨型镂空数字 1-6 的 16:9 概念卡片 -->
+      </div>
+    </section>
+
+    <!-- 4. 主书架：16:9 电影/3A概念海报瀑布流网格 -->
+    <section id="mainGridSection" class="mb-14">
+      <div class="codex-rule pt-6 flex items-end justify-between mb-5">
+        <div>
+          <span class="text-[10px] tracking-[0.24em] uppercase text-[#5E9EFF] font-semibold block mb-1">VOL. II · COMPLETE ARCHIVE CODEX</span>
+          <div class="flex items-center gap-2.5">
+            <h2 id="gridSectionTitle" class="font-editorial text-xl sm:text-2xl font-bold tracking-wider text-white/95">馆藏典藏片单</h2>
+            <span id="gridCountBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-white/[0.07] border border-white/[0.12] text-white/70">— 部</span>
+          </div>
+        </div>
+        <span class="text-xs text-white/45 hidden sm:inline">悬停卡片联动全屏世界观光谱，并展开 1.05× 文学档案与排雷指南</span>
+      </div>
+
+      <div id="booksGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-7">
+        <!-- JS 动态渲染 16:9 卡片 -->
+      </div>
+    </section>
+
+    <!-- 5. 分卷横向滚动区域（幻想网文神作 / 严肃文学 / 古典与世情，支持左右箭头翻页） -->
+    <section id="categoryRailsSection" class="space-y-12">
+      <!-- JS 动态渲染分卷横向轨道 -->
+    </section>
+  </main>
+
+  <!-- 隐藏的本地 TXT 上传控件（供“导入新书”使用） -->
+  <input id="hiddenTxtFileInput" type="file" accept=".txt,text/plain" class="hidden" />
+
+  <!-- 弹窗 1：人物关系图谱预览弹窗 -->
+  <div id="characterModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-modal-card w-full max-w-3xl rounded-2xl overflow-hidden animate-[cardFadeIn_0.25s_ease]">
+      <div class="px-6 py-4 border-b border-white/[0.1] flex items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-[#5E9EFF]/20 text-[#5E9EFF] border border-[#5E9EFF]/35">人物关系图谱</span>
+            <h3 id="charModalTitle" class="font-editorial text-lg font-bold text-white/95">人物关系</h3>
+          </div>
+          <p id="charModalSubtitle" class="text-xs text-white/55 mt-1">点击图谱节点可高亮关联人物线索，支持一键导出完整 JSON 分析包</p>
+        </div>
+        <button id="closeCharModalBtn" type="button" class="w-8 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] flex items-center justify-center text-white/75 transition-colors">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-6 grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <div class="lg:col-span-3 rounded-xl bg-[#060910] border border-[#d4b483]/20 relative overflow-hidden h-72 sm:h-80 flex items-center justify-center">
+          <svg id="charGraphSvg" viewBox="0 0 520 320" class="w-full h-full select-none"></svg>
+          <span class="absolute bottom-2.5 left-3 text-[11px] text-white/40">点击任意人物节点查看角色定位</span>
+        </div>
+
+        <div class="lg:col-span-2 flex flex-col justify-between rounded-xl bg-white/[0.04] border border-white/[0.09] p-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span id="selectedCharRole" class="text-[11px] px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30"></span>
+              <span id="selectedCharCount" class="text-[11px] text-white/45"></span>
+            </div>
+            <h4 id="selectedCharName" class="text-base font-bold text-white mb-1.5"></h4>
+            <p id="selectedCharBio" class="text-xs text-white/70 leading-relaxed mb-4"></p>
+            <div class="border-t border-white/[0.08] pt-3">
+              <div class="text-[11px] font-medium text-white/50 mb-2">关联人物脉络</div>
+              <div id="selectedCharLinks" class="space-y-1.5 max-h-32 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <div class="pt-4 mt-4 border-t border-white/[0.08] flex items-center justify-end gap-2">
+            <button id="modalExportJsonBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-[#5E9EFF] hover:bg-[#4b8df8] text-xs font-medium text-white flex items-center justify-center gap-1.5 transition-all">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              导出该书人物分析 JSON
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：本地书库，路径由接口返回 -->
+  <div id="localShelfModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-modal-card w-full max-w-xl rounded-2xl overflow-hidden animate-[cardFadeIn_0.25s_ease]">
+      <div class="px-6 py-4 border-b border-white/[0.1] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="hard-drive" class="w-5 h-5 text-[#d4b483]"></i>
+          <div>
+            <h3 class="text-base font-bold text-white/95">本地书库目录扫描</h3>
+            <p id="localScanDir" class="text-xs text-white/55 font-mono mt-0.5">正在读取输入目录…</p>
+          </div>
+        </div>
+        <button id="closeLocalModalBtn" type="button" class="w-8 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] flex items-center justify-center text-white/75">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="p-3 rounded-xl bg-[#5E9EFF]/10 border border-[#5E9EFF]/25 text-xs text-white/80 leading-relaxed flex items-start gap-2.5">
+          <i data-lucide="info" class="w-4 h-4 text-[#5E9EFF] shrink-0 mt-0.5"></i>
+          <span>下方显示当前输入目录的待入库书单，也可以手动选择本地 TXT 导入。</span>
+        </div>
+
+        <div id="localCandidateList" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+
+        <div class="pt-3 border-t border-white/[0.1] flex flex-wrap items-center justify-between gap-2">
+          <button id="toggleEmptyDemoBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs text-white/70 transition-all">
+            切换空书架状态预览
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="pickLocalFilesBtn" type="button" class="px-3.5 py-2 rounded-lg bg-[#5E9EFF] hover:bg-[#4b8df8] text-xs font-medium text-white flex items-center gap-1.5 transition-all">
+              <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+              选择本地 TXT 文件入库
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 3：导入新书（TXT 上传解析并入架） -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-modal-card w-full max-w-lg rounded-2xl overflow-hidden animate-[cardFadeIn_0.25s_ease]">
+      <div class="px-6 py-4 border-b border-white/[0.1] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="upload-cloud" class="w-5 h-5 text-[#5E9EFF]"></i>
+          <h3 class="text-base font-bold text-white/95">导入新书 TXT</h3>
+        </div>
+        <button id="closeImportModalBtn" type="button" class="w-8 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] flex items-center justify-center text-white/75">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="importBookForm" class="p-6 space-y-4">
+        <div
+          id="txtDropZone"
+          class="border-2 border-dashed border-white/[0.18] hover:border-[#5E9EFF] rounded-xl p-6 text-center cursor-pointer transition-colors bg-white/[0.03]"
+        >
+          <i data-lucide="file-text" class="w-8 h-8 text-[#5E9EFF] mx-auto mb-2"></i>
+          <p id="dropZoneTitle" class="text-sm font-medium text-white/90">点击选择小说 .txt 原文</p>
+          <p id="dropZoneMeta" class="text-xs text-white/50 mt-1">上传后加入书架，在书卡选择需要的加工任务</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="newBookTitle" class="block text-xs text-white/65 mb-1">书名</label>
+            <input id="newBookTitle" type="text" readonly required placeholder="例如：庆余年 / 平凡的世界" class="w-full h-9 px-3 rounded-lg bg-white/[0.07] border border-white/[0.14] text-sm text-white outline-none focus:border-[#5E9EFF]" />
+          </div>
+          <div hidden>
+            <label for="newBookProtagonist" class="block text-xs text-white/65 mb-1">核心主角</label>
+            <input id="newBookProtagonist" type="text" placeholder="例如：舟景行" class="w-full h-9 px-3 rounded-lg bg-white/[0.07] border border-white/[0.14] text-sm text-white outline-none focus:border-[#5E9EFF]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div hidden>
+            <label for="newBookRealm" class="block text-xs text-white/65 mb-1">所属分馆</label>
+            <select id="newBookRealm" class="w-full h-9 px-3 rounded-lg bg-[#131a29] border border-white/[0.14] text-sm text-white outline-none focus:border-[#5E9EFF]">
+              <option value="webnovel">幻想网文馆</option>
+              <option value="literary">传世名著馆</option>
+            </select>
+          </div>
+          <div hidden>
+            <label for="newBookCategory" class="block text-xs text-white/65 mb-1">主分类标签</label>
+            <select id="newBookCategory" class="w-full h-9 px-3 rounded-lg bg-[#131a29] border border-white/[0.14] text-sm text-white outline-none focus:border-[#5E9EFF]">
+              <option value="诡秘奇幻">诡秘奇幻</option>
+              <option value="东方诡异">东方诡异</option>
+              <option value="古典仙侠">古典仙侠</option>
+              <option value="严肃文学">严肃文学</option>
+              <option value="古典名著">古典名著</option>
+              <option value="乡土家族">乡土家族</option>
+              <option value="世情白描">世情白描</option>
+              <option value="魔幻现实">魔幻现实</option>
+              <option value="商业官场">商业官场</option>
+              <option value="知识分子">知识分子</option>
+            </select>
+          </div>
+        </div>
+
+        <div hidden>
+          <label for="newBookLogline" class="block text-xs text-white/65 mb-1">一句话故事梗概 (Logline)</label>
+          <textarea id="newBookLogline" rows="2" placeholder="简述世界观奇观或时代背景与人物核心命运冲突..." class="w-full p-3 rounded-lg bg-white/[0.07] border border-white/[0.14] text-sm text-white outline-none focus:border-[#5E9EFF] resize-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button id="cancelImportBtn" type="button" class="px-4 py-2 rounded-lg bg-white/[0.07] hover:bg-white/[0.13] text-xs text-white/75">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[#5E9EFF] hover:bg-[#4b8df8] text-xs font-medium text-white flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            上传并加入书架
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 弹窗 4：编辑书籍资料（作者/简介/标签/封面） -->
+  <div id="editBookModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-modal-card w-full max-w-lg rounded-2xl overflow-hidden animate-[cardFadeIn_0.25s_ease]">
+      <div class="px-6 py-4 border-b border-white/[0.1] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="pencil" class="w-5 h-5 text-[#d4b483]"></i>
+          <h3 class="text-base font-bold text-white/95">编辑书籍资料</h3>
+        </div>
+        <button id="closeEditBookModalBtn" type="button" class="w-8 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] flex items-center justify-center text-white/75">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="editBookForm" class="p-6 space-y-3">
+        <div>
+          <label for="editBookTitle" class="block text-xs text-white/65 mb-1">书名</label>
+          <input id="editBookTitle" type="text" class="w-full h-9 px-3 rounded-lg bg-white/[0.07] border border-white/[0.14] text-sm text-white outline-none focus:border-[#5E9EFF]" />
+        </div>
+        <div>
+          <label for="editBookAuthor" class="block text-xs text-white/65 mb-1">作者</label>
+          <input id="editBookAuthor" type="text" class="w-full h-9 px-3 rounded-lg bg-white/[0.07] border border-white/[0.14] text-sm text-white outline-none focus:border-[#5E9EFF]" />
+        </div>
+        <div>
+          <label for="editBookLogline" class="block text-xs text-white/65 mb-1">一句话简介</label>
+          <textarea id="editBookLogline" rows="2" class="w-full p-3 rounded-lg bg-white/[0.07] border border-white/[0.14] text-sm text-white outline-none focus:border-[#5E9EFF] resize-none"></textarea>
+        </div>
+        <div>
+          <label for="editBookTags" class="block text-xs text-white/65 mb-1">标签（用逗号分隔）</label>
+          <input id="editBookTags" type="text" placeholder="例如：古典名著，世情白描，家族编年" class="w-full h-9 px-3 rounded-lg bg-white/[0.07] border border-white/[0.14] text-sm text-white outline-none focus:border-[#5E9EFF]" />
+        </div>
+        <div>
+          <label for="editBookCover" class="block text-xs text-white/65 mb-1">封面（可选，自动裁 16:9）</label>
+          <input id="editBookCover" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full text-xs text-white/60 file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-white/[0.08] file:text-white/80 file:text-xs" />
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button id="cancelEditBookBtn" type="button" class="px-4 py-2 rounded-lg bg-white/[0.07] hover:bg-white/[0.13] text-xs text-white/75">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-[#5E9EFF] hover:bg-[#4b8df8] text-xs font-medium text-white flex items-center gap-1.5">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>保存
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 弹窗 5：任务状态队列（切章 / 分析 / 生图进度） -->
+  <div id="taskModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="glass-modal-card w-full max-w-xl rounded-2xl overflow-hidden animate-[cardFadeIn_0.25s_ease]">
+      <div class="px-6 py-4 border-b border-white/[0.1] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cpu" class="w-5 h-5 text-emerald-400"></i>
+          <div>
+            <h3 class="text-base font-bold text-white/95">流水线任务状态</h3>
+            <p class="text-xs text-white/50">解说生成 · 人物关系 · 人物档案 · 自动打标</p>
+          </div>
+        </div>
+        <button id="closeTaskModalBtn" type="button" class="w-8 h-8 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] flex items-center justify-center text-white/75">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="taskListContainer" class="p-6 space-y-3.5 max-h-[65vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 全局流媒体 Toast 通知容器 -->
+  <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2.5 max-w-sm pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 跨界馆藏核心书籍数据（books 数组：4部传世严肃/古典名著 + 3部现象级网文神作）
+    // 每本书内置专属光谱基因（auraPrimary / auraSecondary）驱动全屏变色龙光学背光
+    // =========================================================================
+    // 真数据从 /api/books 来（数据契约 §0.3）；页面在没拿到时保持空书架态
+    const books = [];
+
+    // 跨题材多维度筛选标签栏（兼容严肃文学与幻想网文）
+    // filterTags 从 /api/books 返回的 data.filterTags 动态填充，见 loadBooksFromServer
+    // 写死版本已移除，这里保留空数组作为初始兜底
+    const FILTER_TAGS = ["全部"];
+
+    // 本地待入库候选：由 /api/books 的 hiddenDirs 与 未入库 txt 推导，不写死
+    const LOCAL_INPUT_CANDIDATES = [];
+    // =========================================================================
+    // 2. 应用状态管理
+    // =========================================================================
+    const state = {
+      books: structuredClone(books),
+      backupBooks: null,
+      heroBookId: null,
+      realmFilter: "all",
+      searchQuery: "",
+      selectedTags: new Set(),
+      sortBy: "recent",
+      activeModalBookId: null,
+      editingBookId: null,
+      selectedCharIndex: 0,
+      uploadedTxtStats: null,
+      uploadedFile: null,      // 浏览器选中的 txt，提交时真上传到 输入/
+      readingProgress: {},   // { "<书id>": { lastChunk, updatedAt } }，来自 /api/state
+      ui: { gridCols: 3, showHiddenDirs: false, heroAutoplay: true }   // 来自 /api/config
+    };
+
+    // =========================================================================
+    // 3. 工具函数与全屏变色龙光谱联动引擎
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function applyChameleonAura(book) {
+      if (!book) return;
+      const root = document.documentElement;
+      root.style.setProperty("--aura-primary", book.auraPrimary || "rgba(94, 158, 255, 0.20)");
+      root.style.setProperty("--aura-secondary", book.auraSecondary || "rgba(212, 180, 131, 0.14)");
+    }
+
+    function parseWordCountToNumber(raw) {
+      if (typeof raw === "number") return raw;
+      const text = String(raw || "").trim();
+      if (!text || text.includes("待补充")) return -1;
+      const match = text.match(/([\d.]+)/);
+      if (!match) return -1;
+      const val = parseFloat(match[1]);
+      if (Number.isNaN(val)) return -1;
+      if (text.includes("万")) return Math.round(val * 10000);
+      if (text.includes("千")) return Math.round(val * 1000);
+      return Math.round(val);
+    }
+
+    function parseChaptersToNumber(raw) {
+      if (typeof raw === "number") return raw;
+      const text = String(raw || "").trim();
+      if (!text || text.includes("待补充")) return -1;
+      const match = text.match(/(\d+)/);
+      return match ? parseInt(match[1], 10) : -1;
+    }
+
+    /* =========================================================================
+       书名清洗（v2 新增）
+       --------------------------------------------------------------------------
+       评审问题：`[附带番外]《潮汐观测记》作者：云尺` 这类文件名被当成书名，
+       用 60px 衬线大字直接渲染，占满首屏两行，用户第一眼看到的是一串乱码。
+
+       文件名是书 ID 的唯一真相（AGENTS.md 硬约束），不能改；所以清洗放在展示层。
+       返回 { title, author, marks[] }：title 是干净书名，marks 是「附带番外」这类标记。
+
+       只处理三类确定能解析的模式，认不出来就原样返回——宁可显示原名，不可猜错。
+       ========================================================================= */
+    function presentBook(book) {
+      return Object.assign({}, book, {
+        displayTitle: book.title || book.id,
+        displayAuthor: book.author || "",
+        displayMarks: book.marks || []
+      });
+    }
+
+    function formatChapterCount(count, unit) {
+      if (!/^\d+$/.test(count)) return count;
+      return Number(count) ? `${count} ${unit || '个章节'}` : '无章节标题';
+    }
+
+    function formatCompactBadge(book) {
+      const w = String(book.wordCount || "待补充");
+      const c = String(book.chapters ?? "待补充");
+      if (w === "待补充" && c === "待补充") {
+        return "原著典藏";
+      }
+      const wordPart = w === "待补充" ? "" : w;
+      const chapPart = c === "待补充" ? "" : formatChapterCount(c, book.chapterUnit);
+      return [wordPart, chapPart].filter(Boolean).join(" · ");
+    }
+
+    function formatFullSpecs(book) {
+      const w = String(book.wordCount || "待补充");
+      const c = String(book.chapters ?? "待补充");
+      if (w === "待补充" && c === "待补充") {
+        return "长篇原著 · 章节待切分";
+      }
+      const wordLabel = w === "待补充" ? "字数待补充" : w;
+      const chapLabel = c === "待补充" ? "章节待补充" : formatChapterCount(c, book.chapterUnit);
+      return `${wordLabel} · ${chapLabel}`;
+    }
+
+    function showToast(message, type = "info", actionLabel = "", onAction = null) {
+      const container = document.getElementById("toastContainer");
+      const key = `${type}|${message}`;
+      const dismiss = (toast) => {
+        clearTimeout(toast._timer);
+        toast.classList.add("opacity-0", "translate-y-2");
+        toast._timer = setTimeout(() => toast.remove(), 300);
+      };
+      // 同一条失败信息重复提醒时只刷新计时，不叠成三份
+      const same = Array.from(container.children).find((el) => el.dataset.toastKey === key);
+      if (same) {
+        clearTimeout(same._timer);
+        same._timer = setTimeout(() => dismiss(same), 4200);
+        return;
+      }
+      const toast = document.createElement("div");
+      const borderColor = type === "amber" ? "border-amber-400/45" : type === "success" ? "border-emerald-400/45" : "border-[#5E9EFF]/45";
+      const iconName = type === "amber" ? "sparkles" : type === "success" ? "check-circle-2" : "info";
+      const iconColor = type === "amber" ? "text-amber-400" : type === "success" ? "text-emerald-400" : "text-[#5E9EFF]";
+      toast.dataset.toastKey = key;
+
+      toast.className = `pointer-events-auto glass-modal-card rounded-xl px-4 py-3 border ${borderColor} text-xs text-white/90 flex items-start gap-2.5 shadow-2xl transition-all duration-300 opacity-0 translate-y-2`;
+      toast.innerHTML = `
+        <i data-lucide="${iconName}" class="w-4 h-4 ${iconColor} shrink-0 mt-0.5"></i>
+        <div class="flex-1 leading-relaxed">
+          <div>${escapeHtml(message)}</div>
+          ${actionLabel ? `<button type="button" class="toast-action-btn mt-2 px-2.5 py-1 rounded bg-[#5E9EFF]/20 hover:bg-[#5E9EFF]/35 border border-[#5E9EFF]/40 text-[#5E9EFF] font-medium transition-colors">${escapeHtml(actionLabel)}</button>` : ""}
+        </div>
+      `;
+
+      container.appendChild(toast);
+      if (window.lucide) window.lucide.createIcons({ nodes: [toast] });
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("opacity-0", "translate-y-2");
+      });
+
+      if (actionLabel && typeof onAction === "function") {
+        const actBtn = toast.querySelector(".toast-action-btn");
+        if (actBtn) {
+          actBtn.addEventListener("click", () => {
+            onAction();
+            toast.remove();
+          });
+        }
+      }
+
+      toast._timer = setTimeout(() => dismiss(toast), 4200);
+    }
+
+    // =========================================================================
+    // 4. 焦点巨幕 (Chameleon Hero Stage) 渲染
+    // =========================================================================
+    function renderHeroBillboard() {
+      const heroSection = document.getElementById("heroBillboardSection");
+      const isFiltering = state.selectedTags.size > 0 || state.searchQuery.trim() !== "";
+
+      if (state.books.length === 0 || isFiltering) {
+        heroSection.classList.add("hidden");
+        document.querySelector("main").classList.replace("pt-3", "pt-24");
+        return;
+      }
+
+      heroSection.classList.remove("hidden");
+      document.querySelector("main").classList.replace("pt-24", "pt-3");
+
+      const pool = state.realmFilter === "all"
+        ? state.books
+        : state.books.filter((b) => b.realm === state.realmFilter);
+      const activePool = pool.length > 0 ? pool : state.books;
+      const featured = activePool.find((b) => b.id === state.heroBookId) || activePool[0];
+      state.heroBookId = featured.id;
+      for (const id of ["heroReadBtn", "heroGraphBtn", "heroExportBtn"]) {
+        const btn = document.getElementById(id);
+        if (btn) btn.dataset.bookId = featured.id;
+      }
+
+      applyChameleonAura(featured);
+
+      const backdropImg = document.getElementById("heroBackdropImg");
+      if (featured.artwork) {
+        backdropImg.src = featured.artwork;
+        backdropImg.style.display = "";
+        // v2：有真剧照，氛围层退到下面只做体积光
+        heroSection.classList.add("has-artwork");
+        heroSection.style.background = "";
+      } else {
+        backdropImg.style.display = "none";
+        // v2：不再退化成纯色渐变。氛围层接管，placeholderGradient 只做最底下的色偏
+        heroSection.classList.remove("has-artwork");
+        heroSection.style.background = "";
+      }
+
+      // v2：巨幕用清洗后的书名/作者，不是文件名原样
+      const heroBook = presentBook(featured);
+      const isWebNovel = featured.realm === "webnovel";
+      const realmBadge = document.getElementById("heroRealmBadge");
+      realmBadge.textContent = isWebNovel ? "CODEX SPOTLIGHT · 幻想网文神作" : "CODEX SPOTLIGHT · 传世名著典藏";
+      realmBadge.className = isWebNovel
+        ? "px-2.5 py-0.5 rounded-full bg-[#5E9EFF]/20 border border-[#5E9EFF]/45 text-[#bfdbfe] font-semibold"
+        : "px-2.5 py-0.5 rounded-full bg-[#d4b483]/20 border border-[#d4b483]/45 text-[#f3dfc1] font-semibold";
+
+      document.getElementById("heroHonorHook").textContent = featured.hookBadge || "殿堂选书";
+      const sourceMissing = !bookHasSource(featured);
+      document.getElementById("heroReadBtn").disabled = sourceMissing;
+      document.getElementById("heroReadBtn").hidden = sourceMissing;
+      document.getElementById("heroReadBtn").style.display = sourceMissing ? 'none' : '';
+      document.getElementById("heroCategoryMeta").textContent = [sourceMissing ? "原文缺失" : "", ...(featured.tags || [])].filter(Boolean).join(" · ");
+      document.getElementById("heroTitle").textContent = heroBook.displayTitle;
+      document.getElementById("heroAuthorSeal").textContent = `${heroBook.displayAuthor || "典藏原著"} · 著`;
+      document.getElementById("heroProtagonist").textContent = `主角：${featured.protagonist}`;
+      document.getElementById("heroSpecs").textContent = formatFullSpecs(featured);
+      document.getElementById("heroTone").textContent = (featured.tone || "").replace(/\|/g, "·");
+      document.getElementById("heroMoodPill").textContent = `排雷：${featured.mood}`;
+      document.getElementById("heroLogline").textContent = featured.logline;
+
+      // v2：番外/完结这类标记单独一行小胶囊，不再混进书名
+      const marksEl = document.getElementById("heroMarks");
+      if (marksEl) {
+        marksEl.innerHTML = (heroBook.displayMarks || []).map((mk) =>
+          `<span class="px-2 py-0.5 rounded bg-white/[0.07] border border-white/[0.12] text-white/65 text-[11px]">${escapeHtml(mk)}</span>`
+        ).join("");
+        marksEl.hidden = !(heroBook.displayMarks || []).length;
+      }
+
+      const thumbsBar = document.getElementById("heroThumbsBar");
+      thumbsBar.innerHTML = activePool.slice(0, 7).map((b) => {
+        const active = b.id === featured.id;
+        return `
+          <button
+            type="button"
+            data-hero-pick="${escapeHtml(b.id)}"
+            class="group relative w-24 sm:w-28 aspect-video rounded-xl overflow-hidden border transition-all shrink-0 text-left ${
+              active
+                ? "border-[#d4b483] ring-2 ring-[#d4b483]/50 scale-[1.04] shadow-lg"
+                : "border-white/15 opacity-55 hover:opacity-95"
+            }"
+          >
+            ${
+              b.artwork
+                ? `<img src="${b.artwork}" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover" />`
+                : `<div class="w-full h-full generative-jacket" style="background:${b.placeholderGradient || "#1e293b"}"></div>`
+            }
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent flex items-end p-1.5">
+              <span class="font-editorial text-[10.5px] font-bold text-white tracking-wider truncate">${escapeHtml(b.title)}</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 5. 筛选与排序计算
+    // =========================================================================
+    function getFilteredAndSortedBooks() {
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = state.books.filter((book) => {
+        if (state.realmFilter !== "all" && book.realm !== state.realmFilter) {
+          return false;
+        }
+
+        if (state.selectedTags.size > 0) {
+          const hitTag = (book.tags || []).some((t) => state.selectedTags.has(t));
+          if (!hitTag) return false;
+        }
+
+        if (q) {
+          const charNames = (book.characters || []).map((c) => c.name).join(" ");
+          const haystack = [
+            book.title,
+            book.author || "",
+            book.protagonist || "",
+            charNames,
+            (book.tags || []).join(" "),
+            book.tone || "",
+            book.mood || "",
+            book.hookBadge || "",
+            book.logline || ""
+          ].join(" ").toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (state.sortBy === "words") {
+          const wa = parseWordCountToNumber(a.wordCount);
+          const wb = parseWordCountToNumber(b.wordCount);
+          if (wb !== wa) return wb - wa;
+        } else if (state.sortBy === "chapters") {
+          const ca = parseChaptersToNumber(a.chapters);
+          const cb = parseChaptersToNumber(b.chapters);
+          if (cb !== ca) return cb - ca;
+        }
+        return (b.addedOrder || 0) - (a.addedOrder || 0);
+      });
+
+      return filtered;
+    }
+
+    // =========================================================================
+    // 6. 16:9 电影/3A概念海报卡片构造器（支持暗金编号、进度细条、悬停光谱联动）
+    // =========================================================================
+    function previewChapters(content) {
+      const heading = /^\s*第\s*[0-9一二三四五六七八九十百千零〇两]{1,10}\s*([章节回卷集])/;
+      const units = new Set();
+      let count = 0;
+      for (const line of String(content).split(/\r\n|[\n\r\v\f\u001c-\u001e\u0085\u2028\u2029]/)) {
+        const match = line.match(heading);
+        if (!match) continue;
+        const nested = match[1] === '卷' ? line.slice(match[0].length).match(heading) : null;
+        units.add(nested ? nested[1] : match[1]);
+        count++;
+      }
+      return { count, unit: units.size === 1 ? [...units][0] : '' };
+    }
+
+    function bookHasSource(book) {
+      const raw = (book.stages || []).find(s => s.id === 'raw');
+      return typeof book.hasSource === 'boolean' ? book.hasSource : !raw || raw.state === 'completed';
+    }
+
+    function buildBookCardHtml(book, index = 0, isRailCard = false) {
+      const hasSource = bookHasSource(book);
+      const primaryBadge = (book.tags && book.tags[0]) ? book.tags[0] : "文学藏书";
+      const subTags = (book.tags && book.tags.length > 1) ? book.tags.slice(1).join(" | ") : (book.tags || []).join(" | ");
+      const compactBadge = formatCompactBadge(book);
+      const delayMs = Math.min(index * 50, 320);
+      const sizeClasses = isRailCard ? "w-[320px] sm:w-[388px] shrink-0" : "w-full";
+      const leadGlyph = (book.title || "书").charAt(0);
+      const spine = book.spineNo || String(index + 1).padStart(2, "0");
+      const progressPct = typeof book.progressPct === "number" ? book.progressPct : 30;
+      const isWebNovel = book.realm === "webnovel";
+      // v2：卡片展示用清洗后的书名/作者/标记，id 不动
+      const pb = presentBook(book);
+      // v2：续读片号提到外层，主按钮要用它拼「继续阅读 · 第 N 片」
+      const bookmark = readingPosition(state.readingProgress?.[book.id], bookHasSource(book));
+
+      const coverVisualHtml = book.artwork
+        ? `
+          <!-- 本地封面替换路径: ${escapeHtml(book.cover)} -->
+          <div class="book-cover-layer">
+            <img src="${book.artwork}" alt="${escapeHtml(book.title)}" class="book-cover-img" />
+            <div class="film-grain absolute inset-0 opacity-35 pointer-events-none"></div>
+          </div>
+        `
+        : `
+          <!-- 待替换为真实封面: ${escapeHtml(book.cover)} -->
+          <div
+            class="book-cover-layer generative-jacket flex items-center justify-end pr-6 overflow-hidden"
+            style="background: ${book.placeholderGradient || "linear-gradient(135deg, #172033 0%, #0b101d 100%)"};"
+          >
+            <span class="font-editorial text-[138px] font-black text-white/[0.07] leading-none select-none pointer-events-none translate-y-3">
+              ${escapeHtml(leadGlyph)}
+            </span>
+            <div class="film-grain absolute inset-0 opacity-35 pointer-events-none"></div>
+          </div>
+        `;
+
+      return `
+        <article
+          class="book-card card-enter ${sizeClasses} group cursor-pointer select-none"
+          style="animation-delay: ${delayMs}ms; --card-glow: ${book.auraPrimary || "rgba(94,158,255,0.35)"};"
+          data-book-card="${escapeHtml(book.id)}" tabindex="0" role="link" aria-label="进入《${escapeHtml(book.title)}》沉浸页"
+        >
+          ${coverVisualHtml}
+
+          <div class="book-poster-vignette pointer-events-none z-10"></div>
+
+          <!-- v2 评审调整：默认态文字层级从 8 个元素压到 3 个。
+               原版问题：#01 / 未分类 / 字数 / 作者 / 书名 / PROTAGONIST / 主角 / 续读
+               八个元素视觉权重几乎一样，用户不知道先看哪个；「未分类」是空值却占了
+               视觉位；「PROTAGONIST」是技术术语直接给用户看。
+               现在：书名（唯一主信息）→ 作者·字数（次要）→ 进度条（状态）。
+               主角、续读、阶段条全部移到 hover 态。 -->
+          <div class="book-idle-caption pointer-events-none z-10">
+            <div class="min-w-0">
+              <h3 class="font-editorial text-2xl sm:text-[26px] font-black tracking-[0.1em] text-white leading-tight drop-shadow-[0_3px_14px_rgba(0,0,0,0.95)] line-clamp-2"><a href="/immersive/index.html?book=${encodeURIComponent(book.id)}&tab=cover">
+                ${escapeHtml(pb.displayTitle)}
+              </a></h3>
+              <div class="mt-1.5 flex items-center gap-2 text-[11.5px] text-white/62">
+                <span class="truncate">${escapeHtml(pb.displayAuthor || "佚名")}</span>
+                <span class="text-white/25">·</span>
+                <span class="shrink-0">${escapeHtml(compactBadge)}</span>
+              </div>
+              ${pb.displayMarks.length ? `<div class="mt-1 flex flex-wrap gap-1">${pb.displayMarks.map(mk =>
+                `<span class="px-1.5 py-0.5 rounded bg-white/[0.08] text-[10px] text-white/55">${escapeHtml(mk)}</span>`).join("")}</div>` : ""}
+            </div>
+          </div>
+
+          <!-- 顶部只留编号（hover 时才显示分类与字数） -->
+          <div class="book-top-badges absolute top-3 left-3.5 pointer-events-none z-10">
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono tracking-wider bg-black/55 backdrop-blur-md border border-[#d4b483]/35 text-[#f3dfc1]">
+              #${escapeHtml(spine)}
+            </span>
+          </div>
+          ${!hasSource ? `
+          <div class="absolute top-3 right-3.5 pointer-events-none z-10">
+            <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-medium bg-[#f87171]/20 backdrop-blur-md border border-[#f87171]/45 text-[#fca5a5]">
+              原文缺失
+            </span>
+          </div>` : ""}
+
+          <!-- 底部暗金阅读/解析进度细条 -->
+          <div class="reading-progress-track pointer-events-none">
+            <div class="reading-progress-fill" style="width: ${progressPct}%;"></div>
+          </div>
+
+          <!-- 阶段微缩条（v2：续读入口已并入主按钮，这里只留阶段条） -->
+          <div style="padding:0 14px 10px;display:flex;align-items:center;gap:8px;position:relative;z-index:11;">
+            <div style="flex:1;">${typeof STAGES !== 'undefined' ? STAGES.renderMiniStageBar(book.stages) : ''}</div>
+          </div>
+
+          <!-- 鼠标悬停态面板（放大1.05x + 液态毛玻璃暗场详情与操作按钮）
+               v2 评审调整：按钮从 8 个等权改为「1 主 + 2 次 + 更多菜单」。
+               原版问题：阅读/解说/关系/设定/打标/进入书中/查看人物/导出 八个按钮
+               视觉权重几乎一样，用户面对 8 个等权选择会停滞（希克定律）。
+               现在：阅读（实心白）= 唯一主操作；人物/加工（描边）= 次操作；
+               其余收进「更多」浮层。 -->
+          <div class="book-hover-panel z-20">
+            <div class="min-h-0 overflow-y-auto no-scrollbar space-y-1.5">
+              <div class="flex items-baseline justify-between gap-2">
+                <h4 class="font-editorial text-base sm:text-lg font-bold text-white leading-snug truncate"><a href="/immersive/index.html?book=${encodeURIComponent(book.id)}&tab=cover">《${escapeHtml(pb.displayTitle)}》</a></h4>
+                <span class="text-xs text-[#f3dfc1] font-medium shrink-0">主角：${escapeHtml(book.protagonist)}</span>
+              </div>
+
+              <p class="text-xs text-white/85 leading-relaxed line-clamp-2">
+                ${escapeHtml(book.logline)}
+              </p>
+
+              <div class="pt-0.5 space-y-1 text-[11px] leading-snug">
+                <div class="text-white/75 truncate">
+                  <span class="px-1.5 py-0.5 rounded bg-white/[0.10] text-white/90 mr-1.5 font-medium">标签</span>${escapeHtml(subTags)}
+                </div>
+                <div class="text-white/75 truncate">
+                  <span class="px-1.5 py-0.5 rounded bg-[#5E9EFF]/20 text-[#93c5fd] mr-1.5 font-medium">调性</span>${escapeHtml(book.tone)}
+                </div>
+                <div class="text-[#fbbf24] truncate">
+                  <span class="px-1.5 py-0.5 rounded bg-[#fbbf24]/15 border border-[#fbbf24]/35 text-[#fbbf24] mr-1.5 font-medium">排雷</span>${escapeHtml(book.mood)}
+                </div>
+              </div>
+            </div>
+
+            <!-- 主操作：1 个实心。宽度占满，视觉上唯一「该点这里」。
+                 relative 是给「更多」菜单做定位锚点。 -->
+            <div class="pt-2 mt-1 border-t border-white/[0.12] shrink-0 relative">
+              ${hasSource ? `<button
+                type="button"
+                data-action="read"
+                data-book-id="${escapeHtml(book.id)}"
+                class="w-full h-8 rounded-lg bg-white hover:bg-[#f3dfc1] text-xs font-bold text-[#080b12] flex items-center justify-center gap-1.5 transition-colors shadow"
+              >
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                <span>${bookmark.label ? `继续阅读 · ${bookmark.label}` : "开始阅读"}</span>
+              </button>` : `<div class="h-8 rounded-lg border border-[#f87171]/35 bg-[#f87171]/10 flex items-center justify-center text-xs text-[#fca5a5]">原文缺失，请重新导入</div>`}
+
+              <!-- 次操作：2 个描边 -->
+              <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  data-action="characters"
+                  data-book-id="${escapeHtml(book.id)}"
+                  class="h-7 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.16] text-[11px] font-medium text-white/90 flex items-center justify-center gap-1 transition-colors"
+                >
+                  <i data-lucide="users" class="w-3 h-3 text-white/70"></i>
+                  <span>人物</span>
+                </button>
+                <button
+                  type="button"
+                  data-action="more"
+                  data-book-id="${escapeHtml(book.id)}"
+                  aria-haspopup="true"
+                  class="h-7 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.16] text-[11px] font-medium text-white/90 flex items-center justify-center gap-1 transition-colors"
+                >
+                  <i data-lucide="more-horizontal" class="w-3 h-3 text-white/70"></i>
+                  <span>更多</span>
+                </button>
+              </div>
+
+              <!-- 更多菜单：加工类操作收在这里。
+                   v2 修正：原来用 bottom-full 会跑到卡片外被裁，改成相对按钮定位。 -->
+              <div class="book-more-menu hidden absolute left-0 right-0 bottom-[calc(100%+6px)] rounded-xl bg-[#0b0f19] border border-white/[0.14] shadow-[0_18px_44px_rgba(0,0,0,0.85)] p-1.5 z-30">
+                <div class="px-2 py-1 text-[10px] tracking-widest text-white/40">加工</div>
+                <button type="button" data-action="recap" data-book-id="${escapeHtml(book.id)}"
+                  class="w-full px-2 py-1.5 rounded-lg hover:bg-white/[0.08] text-left text-xs text-white/90 flex items-center gap-2">
+                  <i data-lucide="play-circle" class="w-3.5 h-3.5 text-[#5E9EFF]"></i><span>解说</span>
+                  <span class="ml-auto text-[10px] text-white/40">逐片生成</span>
+                </button>
+                <button type="button" data-action="graph" data-book-id="${escapeHtml(book.id)}"
+                  class="w-full px-2 py-1.5 rounded-lg hover:bg-white/[0.08] text-left text-xs text-white/90 flex items-center gap-2">
+                  <i data-lucide="git-fork" class="w-3.5 h-3.5 text-[#d4b483]"></i><span>人物关系</span>
+                  <span class="ml-auto text-[10px] text-white/40">需先解说</span>
+                </button>
+                <button type="button" data-action="dossier" data-book-id="${escapeHtml(book.id)}"
+                  class="w-full px-2 py-1.5 rounded-lg hover:bg-white/[0.08] text-left text-xs text-white/90 flex items-center gap-2">
+                  <i data-lucide="id-card" class="w-3.5 h-3.5 text-emerald-400"></i><span>人物设定</span>
+                  <span class="ml-auto text-[10px] text-white/40">需先关系</span>
+                </button>
+                <button type="button" data-action="tag" data-book-id="${escapeHtml(book.id)}"
+                  class="w-full px-2 py-1.5 rounded-lg hover:bg-white/[0.08] text-left text-xs text-white/90 flex items-center gap-2">
+                  <i data-lucide="tags" class="w-3.5 h-3.5 text-amber-400"></i><span>打标</span>
+                  <span class="ml-auto text-[10px] text-white/40">多维标签</span>
+                </button>
+                <button type="button" data-action="edit" data-book-id="${escapeHtml(book.id)}"
+                  class="w-full px-2 py-1.5 rounded-lg hover:bg-white/[0.08] text-left text-xs text-white/90 flex items-center gap-2">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5 text-[#d4b483]"></i><span>编辑资料</span>
+                  <span class="ml-auto text-[10px] text-white/40">作者/简介/标签/封面</span>
+                </button>
+                <div class="my-1 border-t border-white/[0.08]"></div>
+                <a href="/immersive/index.html?book=${encodeURIComponent(book.id)}"
+                  class="w-full px-2 py-1.5 rounded-lg hover:bg-white/[0.08] text-left text-xs text-white/90 flex items-center gap-2">
+                  <i data-lucide="book-open" class="w-3.5 h-3.5 text-white/60"></i><span>进入书中</span>
+                </a>
+                <button type="button" data-action="export" data-book-id="${escapeHtml(book.id)}"
+                  class="w-full px-2 py-1.5 rounded-lg hover:bg-white/[0.08] text-left text-xs text-white/90 flex items-center gap-2">
+                  <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i><span>导出解说稿</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // =========================================================================
+    // 7. 方案 F：巨型金属镂空数字排行轨 + 分卷横向轨道渲染
+    // =========================================================================
+    function renderTopRankedRail() {
+      const section = document.getElementById("topRankedSection");
+      const track = document.getElementById("rail-top-ranked");
+      const isFiltering = state.selectedTags.size > 0 || state.searchQuery.trim() !== "";
+
+      if (state.books.length === 0 || isFiltering) {
+        section.classList.add("hidden");
+        track.innerHTML = "";
+        return;
+      }
+
+      const pool = state.realmFilter === "all"
+        ? state.books
+        : state.books.filter((b) => b.realm === state.realmFilter);
+
+      const ranked = [...pool]
+        .sort((a, b) => (a.rank || 99) - (b.rank || 99))
+        .slice(0, 6);
+
+      if (ranked.length === 0) {
+        section.classList.add("hidden");
+        return;
+      }
+
+      section.classList.remove("hidden");
+      track.innerHTML = ranked.map((book, idx) => `
+        <div class="rank-item-wrap flex items-center shrink-0 pl-2">
+          <span class="rank-hollow-num -mr-5 z-0 select-none pointer-events-none">${idx + 1}</span>
+          <div class="relative z-10 w-[300px] sm:w-[356px]">
+            ${buildBookCardHtml(book, idx, false)}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderFilterBar() {
+      const bar = document.getElementById("filterTagBar");
+      const isAllActive = state.selectedTags.size === 0;
+      const unclassified = state.books.filter(b => !(b.tags || []).length || b.tags.includes('未分类')).length;
+      let note = document.getElementById('unclassifiedHint');
+      if (!note) {
+        note = document.createElement('p');
+        note.id = 'unclassifiedHint';
+        note.className = 'text-xs text-white/60 mt-2';
+        bar.closest('section').appendChild(note);
+      }
+      note.textContent = unclassified ? `${unclassified} 本书尚未打标，可用“未分类”筛选查看` : '';
+
+      bar.innerHTML = FILTER_TAGS.map((tag) => {
+        const active = tag === "全部" ? isAllActive : state.selectedTags.has(tag);
+        return `
+          <button
+            type="button"
+            data-filter-tag="${escapeHtml(tag)}"
+            class="filter-chip ${active ? "active" : ""} px-3.5 py-1.5 rounded-full text-xs font-medium"
+          >
+            ${escapeHtml(tag)}
+          </button>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".realm-tab").forEach((btn) => {
+        const active = btn.dataset.realm === state.realmFilter;
+        btn.className = active
+          ? "realm-tab px-3 py-1 rounded-full text-xs font-semibold bg-[#d4b483]/25 border border-[#d4b483]/45 text-[#f3dfc1] transition-all"
+          : "realm-tab px-3 py-1 rounded-full text-xs font-medium text-white/60 hover:text-white transition-all";
+      });
+
+      const hint = document.getElementById("activeFilterHint");
+      if (state.selectedTags.size > 0) {
+        hint.textContent = `已选 ${state.selectedTags.size} 项 (OR)：${Array.from(state.selectedTags).join(" / ")}`;
+        hint.classList.add("text-[#5E9EFF]");
+      } else {
+        hint.textContent = "多维标签并联筛选 (OR)";
+        hint.classList.remove("text-[#5E9EFF]");
+      }
+    }
+
+    function renderSortButtons() {
+      document.querySelectorAll(".sort-btn").forEach((btn) => {
+        const active = btn.dataset.sort === state.sortBy;
+        btn.className = active
+          ? "sort-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all bg-[#5E9EFF] text-white shadow"
+          : "sort-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-white/65 hover:text-white";
+      });
+    }
+
+    function renderCategoryRails() {
+      const railsContainer = document.getElementById("categoryRailsSection");
+      const isFiltering = state.selectedTags.size > 0 || state.searchQuery.trim() !== "" || state.realmFilter !== "all";
+
+      if (state.books.length === 0 || isFiltering) {
+        railsContainer.classList.add("hidden");
+        railsContainer.innerHTML = "";
+        return;
+      }
+
+      /* v2 评审调整：分区从「无条件 3 个」改成「书少时不分区」。
+         原版问题：VOL. I 封神榜 + VOL. II 全馆混排 + VOL. III 幻想卷 +
+         VOL. IV 严肃卷 + VOL. V 近期入库，五个分区展示的是同一批 5 本书。
+         用户滚三屏看到的还是那 5 本，页面极长且重复。
+
+         现在：书 ≤ 8 本时只保留 VOL. I（榜单）和 VOL. II（全馆），
+         分类卷在书够多时才有意义——那时候按题材分才真的能帮用户找到书。 */
+      const RAILS_MIN_BOOKS = 9;
+      if (state.books.length < RAILS_MIN_BOOKS) {
+        railsContainer.classList.add("hidden");
+        railsContainer.innerHTML = "";
+        return;
+      }
+
+      const categories = [
+        {
+          key: "fantasy",
+          en: "VOL. III · WORLD-BUILDING & MYTHOS",
+          title: "幻想与超凡神作卷",
+          subtitle: "蒸汽诡秘、中式民俗志怪与古典仙侠大道奇观",
+          items: state.books.filter((b) => b.realm === "webnovel")
+        },
+        {
+          key: "serious",
+          en: "VOL. IV · SERIOUS & CLASSICAL LITERATURE",
+          title: "严肃文学与传世经典卷",
+          subtitle: "黄土宗族史诗、百年土地母性与晚明世情画卷",
+          items: state.books.filter((b) => b.realm === "literary")
+        },
+        {
+          key: "recent",
+          en: "VOL. V · RECENTLY ARCHIVED",
+          title: "近期入库归档",
+          subtitle: "按入馆时间倒序排列的全品类藏书",
+          items: [...state.books].sort((a, b) => (b.addedOrder || 0) - (a.addedOrder || 0))
+        }
+      ].filter((cat) => cat.items.length > 0);
+
+      railsContainer.classList.remove("hidden");
+      railsContainer.innerHTML = categories.map((cat) => `
+        <div class="codex-rule pt-6 space-y-4">
+          <div class="flex items-end justify-between">
+            <div>
+              <span class="text-[10px] tracking-[0.22em] uppercase text-[#d4b483]/80 font-semibold block mb-1">${escapeHtml(cat.en)}</span>
+              <div class="flex items-center gap-2.5">
+                <h3 class="font-editorial text-lg sm:text-xl font-bold text-white/95">${escapeHtml(cat.title)}</h3>
+                <span class="text-xs text-white/45">${cat.items.length} 部</span>
+              </div>
+              <p class="text-xs text-white/50 mt-0.5">${escapeHtml(cat.subtitle)}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                data-rail-scroll="prev"
+                data-rail-target="rail-${cat.key}"
+                class="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.15] border border-[#d4b483]/25 flex items-center justify-center text-white/85 transition-all"
+                aria-label="向左翻页"
+              >
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <button
+                type="button"
+                data-rail-scroll="next"
+                data-rail-target="rail-${cat.key}"
+                class="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.15] border border-[#d4b483]/25 flex items-center justify-center text-white/85 transition-all"
+                aria-label="向右翻页"
+              >
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="rail-${cat.key}"
+            class="flex items-stretch gap-6 overflow-x-auto no-scrollbar py-4 px-1 scroll-smooth"
+          >
+            ${cat.items.map((book, idx) => buildBookCardHtml(book, idx, true)).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderShelf() {
+      const emptyEl = document.getElementById("emptyLibraryState");
+      const noMatchEl = document.getElementById("noFilterMatchState");
+      const gridSection = document.getElementById("mainGridSection");
+      const gridEl = document.getElementById("booksGrid");
+      const shelfSub = document.getElementById("shelfCountSub");
+      const countBadge = document.getElementById("gridCountBadge");
+      const gridTitle = document.getElementById("gridSectionTitle");
+
+      shelfSub.textContent = `CODEX ARCHIVE · ${state.books.length} WORKS`;
+      renderHeroBillboard();
+      renderFilterBar();
+      renderSortButtons();
+      renderTopRankedRail();
+
+      if (state.books.length === 0) {
+        emptyEl.classList.remove("hidden");
+        emptyEl.classList.add("flex");
+        noMatchEl.classList.add("hidden");
+        noMatchEl.classList.remove("flex");
+        gridSection.classList.add("hidden");
+        renderCategoryRails();
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      emptyEl.classList.remove("flex");
+
+      const matched = getFilteredAndSortedBooks();
+      if (matched.length === 0) {
+        noMatchEl.classList.remove("hidden");
+        noMatchEl.classList.add("flex");
+        gridSection.classList.add("hidden");
+        renderCategoryRails();
+        if (window.lucide) window.lucide.createIcons();
+        return;
+      }
+
+      noMatchEl.classList.add("hidden");
+      noMatchEl.classList.remove("flex");
+      gridSection.classList.remove("hidden");
+
+      const hasFilter = state.selectedTags.size > 0 || state.searchQuery.trim() !== "";
+      const realmLabel = state.realmFilter === "literary" ? "传世名著分馆" : state.realmFilter === "webnovel" ? "幻想网文分馆" : "全馆混排典藏";
+      gridTitle.textContent = hasFilter ? "筛选匹配片单" : realmLabel;
+      countBadge.textContent = `${matched.length} 部`;
+
+      gridEl.innerHTML = matched.map((book, idx) => buildBookCardHtml(book, idx, false)).join("");
+      renderCategoryRails();
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 8. 卡片三大核心动作：开始阅读 / 查看人物图谱 / 导出分析 JSON
+    // =========================================================================
+    function openBook(bookId, tab) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+      if (tab === 'reader' && !bookHasSource(book)) {
+        showToast('原文缺失，请重新导入同名 TXT 后阅读');
+        return;
+      }
+      const destination = book.detailUrl || ('/immersive/index.html?book=' + encodeURIComponent(book.id));
+      const url = new URL(destination, location.href);
+      if (tab) url.searchParams.set('tab', tab);
+      location.assign(url.href);
+    }
+
+    function handleStartReading(bookId) { openBook(bookId, 'reader'); }
+    function openCharacterModal(bookId) { openBook(bookId, 'dossier'); }
+
+    async function openEditBookModal(bookId) {
+      state.editingBookId = bookId;
+      const book = state.books.find((b) => b.id === bookId) || {};
+      let meta = {}, tags = book.tags || [];
+      const r = await API.get('/api/book', { book: bookId });
+      if (r.ok) {
+        meta = r.data.meta || {};
+        tags = (r.data.tags && r.data.tags.length) ? r.data.tags : tags;
+      }
+      document.getElementById('editBookTitle').value = meta.title || book.title || '';
+      document.getElementById('editBookAuthor').value = meta.author || book.author || '';
+      document.getElementById('editBookLogline').value = meta.logline || book.logline || '';
+      document.getElementById('editBookTags').value = (tags || []).join('，');
+      document.getElementById('editBookCover').value = '';
+      const modal = document.getElementById('editBookModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditBookModal() {
+      const modal = document.getElementById('editBookModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.editingBookId = null;
+    }
+
+    async function saveEditBook(event) {
+      event.preventDefault();
+      const book = state.editingBookId;
+      if (!book) return;
+      const meta = {
+        title: document.getElementById('editBookTitle').value.trim(),
+        author: document.getElementById('editBookAuthor').value.trim(),
+        logline: document.getElementById('editBookLogline').value.trim()
+      };
+      const tags = document.getElementById('editBookTags').value
+        .split(/[，,、]/).map((item) => item.trim()).filter(Boolean);
+      const results = await Promise.all([
+        API.put('/api/book/meta', { book: book, ...meta }),
+        API.put('/api/book/tags', { book: book, tags: tags })
+      ]);
+      const failed = results.find((r) => !r.ok);
+      if (failed) {
+        UI.toast(failed.error.user_hint || failed.error.title || '资料保存失败', 'error');
+        return;
+      }
+      const input = document.getElementById('editBookCover');
+      if (input.files && input.files[0]) {
+        const buffer = await input.files[0].arrayBuffer();
+        const uploaded = await API.postRaw('/api/book/cover?book=' + encodeURIComponent(book), buffer);
+        if (!uploaded.ok) {
+          UI.toast(uploaded.error.user_hint || uploaded.error.title || '封面上传失败', 'error');
+          return;
+        }
+      }
+      closeEditBookModal();
+      await loadBooksFromServer();
+      renderShelf();
+      UI.toast('书籍资料已保存', 'success');
+    }
+
+    function renderCharacterGraph(book) {
+      // 优先用 graphUrl iframe 嵌入多幕全景图（已拍板方案）
+      const svg = document.getElementById("charGraphSvg");
+      const graphUrl = book.graphUrl || "";
+
+      if (graphUrl) {
+        // 把 SVG 容器改成 iframe；保留 SVG 作为 onerror 回落
+        svg.style.display = "none";
+        let iframe = document.getElementById("charGraphIframe");
+        if (!iframe) {
+          iframe = document.createElement("iframe");
+          iframe.id = "charGraphIframe";
+          iframe.style.cssText = "width:100%;height:100%;border:none;border-radius:8px;background:#060910;";
+          svg.parentNode.insertBefore(iframe, svg);
+        }
+        iframe.src = "/graphs/" + encodeURIComponent(book.id);
+        iframe.onerror = function () {
+          iframe.style.display = "none";
+          svg.style.display = "";
+          _renderSvgGraph(book, svg);
+        };
+        iframe.style.display = "";
+      } else {
+        const iframe = document.getElementById("charGraphIframe");
+        if (iframe) iframe.style.display = "none";
+        svg.style.display = "";
+        _renderSvgGraph(book, svg);
+      }
+
+      // 右侧人物卡片信息
+      const chars = book.characters && book.characters.length > 0
+        ? book.characters
+        : [{ name: book.protagonist || "核心主角", role: "主角", bio: book.logline }];
+      const selectedChar = chars[state.selectedCharIndex] || chars[0];
+      document.getElementById("selectedCharRole").textContent = selectedChar.role || "核心角色";
+      document.getElementById("selectedCharCount").textContent = `共 ${chars.length} 位核心人物`;
+      document.getElementById("selectedCharName").textContent = selectedChar.name;
+      document.getElementById("selectedCharBio").textContent = selectedChar.bio || book.logline;
+
+      const relations = book.relations || [];
+      const relatedEdges = relations.filter((r) => r.source === selectedChar.name || r.target === selectedChar.name);
+      const linksEl = document.getElementById("selectedCharLinks");
+      if (relatedEdges.length === 0) {
+        linksEl.innerHTML = `<div class="text-xs text-white/45">暂无细分人物连线记录</div>`;
+      } else {
+        linksEl.innerHTML = relatedEdges.map((r) => {
+          const peer = r.source === selectedChar.name ? r.target : r.source;
+          const label = r.label || (r.phases && r.phases[0] && r.phases[0].label) || "关联";
+          return `<div class="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.07]">
+            <span class="text-white/90 font-medium">${escapeHtml(peer)}</span>
+            <span class="text-[#f3dfc1]">${escapeHtml(label)}</span>
+          </div>`;
+        }).join("");
+      }
+    }
+
+    function _renderSvgGraph(book, svg) {
+      // SVG 回落：圆周坐标兜底（多幕 json 无坐标，不兜底会画到 NaN）
+      const chars = book.characters && book.characters.length > 0
+        ? book.characters
+        : [{ name: book.protagonist || "核心主角", role: "主角", bio: book.logline, x: 260, y: 160 }];
+      const relations = book.relations || [];
+      const selectedChar = chars[state.selectedCharIndex] || chars[0];
+
+      chars.forEach((c, i) => {
+        if (c.x != null && c.y != null) return;
+        const ang = (Math.PI * 2 * i) / Math.max(chars.length, 1) - Math.PI / 2;
+        const R = Math.min(118, 46 + chars.length * 12);
+        c.x = Math.round(260 + Math.cos(ang) * R);
+        c.y = Math.round(150 + Math.sin(ang) * R);
+      });
+
+      const posMap = new Map();
+      chars.forEach((c) => posMap.set(c.name, c));
+
+      const edgesHtml = relations.map((rel) => {
+        const s = posMap.get(rel.source);
+        const t = posMap.get(rel.target);
+        if (!s || !t) return "";
+        const isRelated = selectedChar && (rel.source === selectedChar.name || rel.target === selectedChar.name);
+        const stroke = isRelated ? "#d4b483" : "rgba(255,255,255,0.16)";
+        const mx = (s.x + t.x) / 2;
+        const my = (s.y + t.y) / 2;
+        const label = rel.label || (rel.phases && rel.phases[0] && rel.phases[0].label) || "";
+        return `<g>
+          <line x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}" stroke="${stroke}" stroke-width="${isRelated ? 2.2 : 1.2}" />
+          <rect x="${mx - 30}" y="${my - 9}" width="60" height="18" rx="4" fill="#0b111e" stroke="${stroke}" stroke-width="0.8" />
+          <text x="${mx}" y="${my + 3.5}" text-anchor="middle" fill="${isRelated ? "#f3dfc1" : "rgba(255,255,255,0.55)"}" font-size="10">${escapeHtml(label)}</text>
+        </g>`;
+      }).join("");
+
+      const nodesHtml = chars.map((c, idx) => {
+        const isSelected = idx === state.selectedCharIndex;
+        const isProtagonist = c.name === book.protagonist;
+        const radius = isProtagonist ? 29 : 24;
+        const fill = isSelected ? "#5E9EFF" : isProtagonist ? "#2a2319" : "#141c2c";
+        const stroke = isSelected ? "#ffffff" : isProtagonist ? "#d4b483" : "rgba(255,255,255,0.28)";
+        return `<g class="cursor-pointer" data-char-idx="${idx}">
+          ${isSelected ? `<circle cx="${c.x}" cy="${c.y}" r="${radius + 6}" fill="rgba(94,158,255,0.22)" />` : ""}
+          <circle cx="${c.x}" cy="${c.y}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+          <text x="${c.x}" y="${c.y + 4}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="${isSelected || isProtagonist ? "700" : "500"}">${escapeHtml(c.name)}</text>
+        </g>`;
+      }).join("");
+
+      svg.innerHTML = edgesHtml + nodesHtml;
+    }
+
+    async function exportBookAnalysisJson(bookId) {
+      const book = state.books.find((b) => b.id === bookId);
+      if (!book) return;
+      // 下载整本 Markdown（已拍板，不再是 JSON）
+      const url = `/api/export?book=${encodeURIComponent(book.id)}`;
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${book.title}_解说.md`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      UI.toast(`正在下载《${book.title}》解说 Markdown`, "success");
+    }
+
+    // =========================================================================
+    // 9. 导航栏右侧三大功能弹窗逻辑（保留 console.log 钩子）
+    // =========================================================================
+    function renderLocalShelfCandidates() {
+      const listEl = document.getElementById("localCandidateList");
+      const existingIds = new Set(state.books.map((b) => b.id));
+
+      listEl.innerHTML = LOCAL_INPUT_CANDIDATES.map((item) => {
+        const imported = existingIds.has(item.id);
+        return `
+          <div class="p-3 rounded-xl bg-white/[0.05] border border-white/[0.1] flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-medium text-white/90 truncate">《${escapeHtml(item.title)}》 <span class="text-xs text-white/45 font-normal">${escapeHtml(item.fileName)}</span></div>
+              <div class="text-xs text-white/55 mt-0.5">${escapeHtml(item.wordCount)} · ${item.chapters}章 · 主角：${escapeHtml(item.protagonist)}</div>
+            </div>
+            <button
+              type="button"
+              data-import-candidate="${escapeHtml(item.id)}"
+              ${imported ? "disabled" : ""}
+              class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                imported
+                  ? "bg-white/[0.06] text-white/40 cursor-not-allowed"
+                  : "bg-[#5E9EFF]/20 hover:bg-[#5E9EFF] text-[#5E9EFF] hover:text-white border border-[#5E9EFF]/40"
+              }"
+            >
+              ${imported ? "已在书架" : "一键入库"}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      const toggleBtn = document.getElementById("toggleEmptyDemoBtn");
+      toggleBtn.textContent = state.books.length === 0 ? "恢复默认书库数据" : "切换空书架状态预览";
+    }
+
+    const STAGE_NAMES = { recap: "解说", graph: "关系", tag: "打标", split: "切章", cover: "封面" };
+
+    let lastTaskSig = "";
+    async function renderPipelineTasks() {
+      const container = document.getElementById("taskListContainer");
+      // 只有第一次打开才显示占位；之后保留现有 DOM，否则每轮轮询都会闪一下
+      if (!container.dataset.loaded) {
+        container.innerHTML = '<div style="padding:20px 0;text-align:center;color:rgba(255,255,255,0.4);font-size:12px;">加载中…</div>';
+      }
+
+      const r = await API.get("/api/process");
+      if (!r.ok) {
+        container.innerHTML = `<div style="padding:16px;color:#f87171;font-size:12px;">⚠ ${UI.escapeHtml(r.error.title)}</div>`;
+        document.getElementById("taskBadge").textContent = "!";
+        return;
+      }
+
+      const d = r.data;
+      const current = d.current;
+      // 队列里可能同时留着正在跑的那条，别在弹窗里显示两遍
+      const queue = (d.queue || []).filter(function (q) {
+        return (!current || q.id !== current.id) && q.state !== "running";
+      });
+      const seen = new Set([current, ...queue].filter(Boolean).map(task => task.id));
+      const recent = (d.recent || []).filter(task => {
+        if (!task || seen.has(task.id)) return false;
+        seen.add(task.id);
+        return true;
+      });
+      const badge = document.getElementById("taskBadge");
+      badge.textContent = String(seen.size);
+      badge.title = `进行中 ${current ? 1 : 0} · 排队 ${queue.length} · 历史 ${recent.length}`;
+
+      let html = "";
+
+      if (current) {
+        const book = (d.books || []).find(b => b.id === current.book);
+        const recap = (current.action || current.stage || 'recap') === 'recap';
+        const done = recap ? (current.chunk_completed?.length ?? book?.counts?.done ?? 0) : (current.step || 0);
+        const total = recap ? (current.chunk_total || book?.counts?.total || 0) : (current.step_total || 0);
+        const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+        const etaSec = Number(current.eta_sec) || 0;      // 后端字段是 snake_case
+        const eta = etaSec > 0 ? `约 ${Math.ceil(etaSec / 60)} 分钟` : "";
+        html += `<div class="p-4 rounded-xl bg-white/[0.04] border border-[#5E9EFF]/30 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-white/95">《${UI.escapeHtml(book?.title || current.book)}》${current.state === 'cancelling' ? '正在取消' : '正在加工'}</span>
+            ${current.state !== 'cancelling' ? `<button type="button" data-cancel-task="${UI.escapeHtml(current.id)}" data-running="true" class="text-xs text-white/70">取消</button>` : ''}
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#5E9EFF]/15 text-[#5E9EFF] border border-[#5E9EFF]/30">${UI.escapeHtml(STAGE_NAMES[current.stage] || current.stage || "解说")}</span>
+          </div>
+          <div class="text-[11px] text-white/55">${recap && total > 0 ? "整书已完成 " + done + "/" + total + " 片" : UI.escapeHtml(current.step_note || "正在准备")}${recap && current.chunk_no ? " · 正在处理第 " + current.chunk_no + " 片" : ""}${eta ? " · 本次任务剩余 " + eta : ""}</div>
+          <div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full bg-[#5E9EFF] rounded-full transition-all" style="width:${pct}%"></div></div>
+        </div>`;
+      }
+
+      queue.forEach(function (q) {
+        html += `<div class="p-4 rounded-xl bg-white/[0.04] border border-white/[0.09] flex items-center justify-between">
+          <span class="text-sm text-white/80">《${UI.escapeHtml(q.book)}》</span>
+          <span class="text-[11px] text-white/40">${UI.escapeHtml(q.label || STAGE_NAMES[q.action] || "解说")} · 队列中</span><button type="button" data-cancel-task="${UI.escapeHtml(q.id)}" class="text-xs text-white/70">取消</button>
+        </div>`;
+      });
+
+      recent.forEach(function (r) {
+        const failed = r.state === "failed";
+        const cancelled = r.state === "cancelled";
+        const images = r.result?.assets || [r.result?.asset].filter(Boolean);
+        html += `<div class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-white/75">《${UI.escapeHtml(r.book || "")}》${UI.escapeHtml(r.label || STAGE_NAMES[r.action] || "解说")} · ${failed ? "上次失败" : cancelled ? "已取消" : "已完成"}</span>
+            <span class="text-[10px] ${failed ? "text-[#f87171]" : "text-emerald-400"}">${failed ? "失败" : cancelled ? "已取消" : "完成"}</span>
+          </div>
+          ${r.reason ? `<div class="text-[11px] text-white/45 mt-1 leading-snug">${UI.escapeHtml(String(r.reason))}</div>` : ""}
+          ${images.filter(asset => asset.url?.startsWith('/api/art/image?')).map((asset, i) =>
+            `<a class="inline-block mr-3 mt-1 text-[11px] underline text-white/80" href="${UI.escapeHtml(asset.url)}" target="_blank" rel="noopener">查看成图${images.length > 1 ? " " + (i + 1) : ""}</a>`).join("")}
+        </div>`;
+      });
+
+      // 空闲时顺手看一眼模型服务：没起来的话，跑批必然连不上
+      let llamaDown = false;
+      if (!current && queue.length === 0) {
+        const h = await API.get("/api/health");
+        llamaDown = !!(h.ok && h.data && h.data.llamaAlive === false);
+      }
+
+      if (llamaDown) {
+        html = `<div class="p-4 rounded-xl" style="background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.3);">
+          <div class="text-xs font-semibold text-[#f87171]">模型服务未启动</div>
+          <div class="text-[11px] text-white/55 mt-1 leading-snug">请前往<a href="./process.html" class="underline">加工中心</a>启动模型服务后再加工。</div>
+        </div>` + html;
+      } else if (!current && queue.length === 0 && recent.length === 0) {
+        html = '<div style="padding:24px 0;text-align:center;color:rgba(255,255,255,0.35);font-size:12px;">当前没有正在进行的任务</div>';
+      }
+
+      const sig = JSON.stringify([
+        current ? [current.id, current.state, current.chunk_completed, current.chunk_no, current.chunk_total,
+          current.eta_sec, current.step, current.step_note] : null,
+        queue.map((q) => q.id + q.action),
+        recent.map((r) => r.id + r.state),
+        llamaDown
+      ]);
+      if (sig !== lastTaskSig) {
+        container.innerHTML = html;
+        container.dataset.loaded = "1";
+        lastTaskSig = sig;
+      }
+      return !!(current || queue.length);        // 给 API.poll 决定轮询间隔
+    }
+
+    // 任务弹窗打开时轮询：跑起来用 2 秒，空闲回 15 秒；关掉弹窗就停
+    let taskPoll = null;
+    function stopTaskPoll() {
+      if (taskPoll) { taskPoll.stop(); taskPoll = null; }
+    }
+    function startTaskPoll() {
+      stopTaskPoll();
+      taskPoll = API.poll(function () { return renderPipelineTasks(); }, 2000, 15000);
+    }
+
+    // =========================================================================
+    // 10. 事件监听绑定
+    // =========================================================================
+    function bindEvents() {
+      document.getElementById("logoResetBtn").addEventListener("click", () => {
+        state.searchQuery = "";
+        state.realmFilter = "all";
+        state.selectedTags.clear();
+        state.sortBy = "recent";
+        document.getElementById("searchInput").value = "";
+        document.getElementById("clearSearchBtn").classList.add("hidden");
+        document.getElementById("clearSearchBtn").classList.remove("flex");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        renderShelf();
+      });
+
+      // 分馆频道切换（全馆混排 / 传世名著馆 / 幻想网文馆）
+      document.querySelectorAll(".realm-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.realmFilter = btn.dataset.realm;
+          renderShelf();
+        });
+      });
+
+      // Hero 巨幕按钮事件：目标锁定在"渲染这张卡时"那本书，轮播跳走也不会开错书
+      document.getElementById("heroReadBtn").addEventListener("click", (event) =>
+        handleStartReading(event.currentTarget.dataset.bookId || state.heroBookId));
+      document.getElementById("heroGraphBtn").addEventListener("click", (event) =>
+        openCharacterModal(event.currentTarget.dataset.bookId || state.heroBookId));
+      document.getElementById("heroExportBtn").addEventListener("click", (event) =>
+        exportBookAnalysisJson(event.currentTarget.dataset.bookId || state.heroBookId));
+      // 用户在看简介时暂停自动轮播，移开再继续
+      const heroSectionEl = document.getElementById("heroBillboardSection");
+      if (heroSectionEl) {
+        heroSectionEl.addEventListener("pointerenter", stopHeroAutoplay);
+        heroSectionEl.addEventListener("pointerleave", startHeroAutoplay);
+        heroSectionEl.addEventListener("focusin", stopHeroAutoplay);
+        heroSectionEl.addEventListener("focusout", startHeroAutoplay);
+      }
+      document.getElementById("heroThumbsBar").addEventListener("click", (e) => {
+        const pick = e.target.closest("[data-hero-pick]");
+        if (!pick) return;
+        state.heroBookId = pick.dataset.heroPick;
+        renderHeroBillboard();
+      });
+
+      // 搜索框实时检索
+      const searchInput = document.getElementById("searchInput");
+      const clearBtn = document.getElementById("clearSearchBtn");
+      searchInput.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        if (state.searchQuery.length > 0) {
+          clearBtn.classList.remove("hidden");
+          clearBtn.classList.add("flex");
+        } else {
+          clearBtn.classList.add("hidden");
+          clearBtn.classList.remove("flex");
+        }
+        renderShelf();
+      });
+
+      clearBtn.addEventListener("click", () => {
+        state.searchQuery = "";
+        searchInput.value = "";
+        clearBtn.classList.add("hidden");
+        clearBtn.classList.remove("flex");
+        searchInput.focus();
+        renderShelf();
+      });
+
+      // 多维度筛选标签栏（支持多选 OR 逻辑）
+      document.getElementById("filterTagBar").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-filter-tag]");
+        if (!btn) return;
+        const tag = btn.dataset.filterTag;
+
+        if (tag === "全部") {
+          state.selectedTags.clear();
+        } else {
+          if (state.selectedTags.has(tag)) {
+            state.selectedTags.delete(tag);
+          } else {
+            state.selectedTags.add(tag);
+          }
+        }
+        renderShelf();
+      });
+
+      // 排序切换
+      document.querySelectorAll(".sort-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.sortBy = btn.dataset.sort;
+          renderShelf();
+        });
+      });
+
+      // 重置筛选按钮
+      document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+        state.searchQuery = "";
+        state.realmFilter = "all";
+        state.selectedTags.clear();
+        searchInput.value = "";
+        clearBtn.classList.add("hidden");
+        clearBtn.classList.remove("flex");
+        renderShelf();
+      });
+
+      const mainEl = document.querySelector("main");
+
+      // 方案 E：鼠标悬停任意卡片时，全屏环境光谱实时随该书世界观流转
+      mainEl.addEventListener("mouseover", (e) => {
+        const card = e.target.closest("[data-book-card]");
+        if (!card) return;
+        const book = state.books.find((b) => b.id === card.dataset.bookCard);
+        if (book) applyChameleonAura(book);
+      });
+
+      mainEl.addEventListener("mouseleave", () => {
+        const heroBook = state.books.find((b) => b.id === state.heroBookId) || state.books[0];
+        if (heroBook) applyChameleonAura(heroBook);
+      });
+
+      mainEl.addEventListener('keydown', event => {
+        if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-book-card]')) {
+          event.preventDefault(); openBook(event.target.dataset.bookCard, 'cover');
+        }
+      });
+
+      // 书籍卡片交互与左右翻页委托
+      mainEl.addEventListener("click", (e) => {
+        const actionBtn = e.target.closest("[data-action]");
+        if (actionBtn) {
+          e.stopPropagation();
+          const act = actionBtn.dataset.action;
+          const bookId = actionBtn.dataset.bookId;
+
+          // v2：「更多」按钮只开关菜单，不触发加工。菜单项自带 data-action，
+          // 走下面的分支，所以这里必须先 return 掉。
+          if (act === "more") {
+            const card = actionBtn.closest("[data-book-card]");
+            const menu = card && card.querySelector(".book-more-menu");
+            if (menu) {
+              const willOpen = menu.classList.contains("hidden");
+              // 同一时间只开一个菜单
+              mainEl.querySelectorAll(".book-more-menu:not(.hidden)")
+                .forEach((m) => m.classList.add("hidden"));
+              menu.classList.toggle("hidden", !willOpen);
+            }
+            return;
+          }
+
+          // 点了菜单里的具体操作：先关菜单
+          mainEl.querySelectorAll(".book-more-menu:not(.hidden)")
+            .forEach((m) => m.classList.add("hidden"));
+
+          if (act === "read") handleStartReading(bookId);
+          else if (act === "recap" || act === "run" || act === "graph" ||
+                   act === "dossier" || act === "tag") runStage(bookId, act === "run" ? "recap" : act);
+          else if (act === "characters") openCharacterModal(bookId);
+          else if (act === "edit") openEditBookModal(bookId);
+          else if (act === "export") exportBookAnalysisJson(bookId);
+          return;
+        }
+
+        const railBtn = e.target.closest("[data-rail-scroll]");
+        if (railBtn) {
+          const targetId = railBtn.dataset.railTarget;
+          const dir = railBtn.dataset.railScroll === "next" ? 1 : -1;
+          const track = document.getElementById(targetId);
+          if (track) {
+            track.scrollBy({ left: dir * 420, behavior: "smooth" });
+          }
+          return;
+        }
+
+        if (e.target.closest('a,button,input,select,textarea')) return;
+        const card = e.target.closest("[data-book-card]");
+        if (card && card.dataset.bookCard) openBook(card.dataset.bookCard, 'cover');
+      });
+
+      // 顶部导航栏右侧三大预留事件（保留 console.log 钩子 + 打开功能弹窗）
+      const openLocalLibrary = () => {
+        renderLocalShelfCandidates();
+        loadPendingBooks().then(renderLocalShelfCandidates);
+        const modal = document.getElementById("localShelfModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      };
+
+      const openImportModal = () => {
+        console.log("[导入新书] 上传 txt 触发切章与人物关系分析任务");
+        state.uploadedTxtStats = null;
+        state.uploadedFile = null;
+        document.getElementById("hiddenTxtFileInput").value = "";
+        document.getElementById("importBookForm").reset();
+        document.getElementById("dropZoneTitle").textContent = "点击选择小说 .txt 原文";
+        document.getElementById("dropZoneMeta").textContent = "上传后加入书架，在书卡选择需要的加工任务";
+        const modal = document.getElementById("importModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      };
+
+      const openTaskModal = () => {
+        console.log("[任务状态] 打开任务弹窗，/api/process 拉取中");
+        renderPipelineTasks();
+        startTaskPoll();
+        const modal = document.getElementById("taskModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      };
+
+      document.getElementById("localLibraryBtn").addEventListener("click", openLocalLibrary);
+      document.getElementById("importBookBtn").addEventListener("click", openImportModal);
+      document.getElementById("taskStatusBtn").addEventListener("click", openTaskModal);
+      document.getElementById("emptyImportBtn").addEventListener("click", openImportModal);
+      document.getElementById("emptyScanBtn").addEventListener("click", openLocalLibrary);
+
+      document.getElementById("charGraphSvg").addEventListener("click", (e) => {
+        const node = e.target.closest("[data-char-idx]");
+        if (!node) return;
+        state.selectedCharIndex = parseInt(node.dataset.charIdx, 10) || 0;
+        const book = state.books.find((b) => b.id === state.activeModalBookId);
+        if (book) renderCharacterGraph(book);
+      });
+
+      document.getElementById("modalExportJsonBtn").addEventListener("click", () => {
+        if (state.activeModalBookId) exportBookAnalysisJson(state.activeModalBookId);
+      });
+
+      const closeModalById = (id) => {
+        const el = document.getElementById(id);
+        el.classList.add("hidden");
+        el.classList.remove("flex");
+        if (id === "taskModal") stopTaskPoll();
+      };
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") ["characterModal", "localShelfModal", "importModal", "taskModal"].forEach(closeModalById);
+      });
+      document.getElementById("taskModal").addEventListener("click", function (event) {
+        const button = event.target.closest("[data-cancel-task]");
+        if (!button || !UI.confirmTaskCancellation(button.dataset.running === "true")) return;
+        button.disabled = true;
+        API.post("/api/cancel", {task_id: button.dataset.cancelTask}).then(function (r) {
+          UI.toast(r.ok ? "已取消，完成的内容已保留" : r.error.title, r.ok ? "success" : "error");
+          lastTaskSig = "";
+          renderPipelineTasks();
+        });
+      });
+      document.getElementById("closeCharModalBtn").addEventListener("click", () => closeModalById("characterModal"));
+      document.getElementById("closeLocalModalBtn").addEventListener("click", () => closeModalById("localShelfModal"));
+      document.getElementById("closeImportModalBtn").addEventListener("click", () => closeModalById("importModal"));
+      document.getElementById("cancelImportBtn").addEventListener("click", () => closeModalById("importModal"));
+      document.getElementById("closeEditBookModalBtn").addEventListener("click", closeEditBookModal);
+      document.getElementById("cancelEditBookBtn").addEventListener("click", closeEditBookModal);
+      document.getElementById("editBookForm").addEventListener("submit", saveEditBook);
+      document.getElementById("closeTaskModalBtn").addEventListener("click", () => closeModalById("taskModal"));
+
+      ["characterModal", "localShelfModal", "importModal", "editBookModal", "taskModal"].forEach((id) => {
+        const modal = document.getElementById(id);
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) closeModalById(id);
+        });
+      });
+
+      document.getElementById("localCandidateList").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-import-candidate]");
+        if (!btn) return;
+        const cid = btn.dataset.importCandidate;
+        const item = LOCAL_INPUT_CANDIDATES.find((c) => c.id === cid);
+        if (!item) return;
+
+        const maxOrder = state.books.reduce((m, b) => Math.max(m, b.addedOrder || 0), 0);
+        // 书已经在 输入/ 里，入库就是让 catalog 重新扫到它；跑不跑由卡片按钮决定
+        loadBooksFromServer().then(function () {
+          renderShelf();
+          renderLocalShelfCandidates();
+        });
+        showToast(`《${item.title}》已上架`, "success");
+      });
+
+      document.getElementById("toggleEmptyDemoBtn").addEventListener("click", () => {
+        if (state.books.length > 0) {
+          state.backupBooks = structuredClone(state.books);
+          state.books = [];
+          showToast("已切换为空书架状态预览", "info");
+        } else {
+          state.books = state.backupBooks && state.backupBooks.length > 0
+            ? structuredClone(state.backupBooks)
+            : structuredClone(books);
+          showToast("已恢复书架藏书数据", "success");
+        }
+        renderLocalShelfCandidates();
+        renderShelf();
+        closeModalById("localShelfModal");
+      });
+
+      const fileInput = document.getElementById("hiddenTxtFileInput");
+      document.getElementById("txtDropZone").addEventListener("click", () => fileInput.click());
+      document.getElementById("pickLocalFilesBtn").addEventListener("click", () => {
+        closeModalById("localShelfModal");
+        openImportModal();
+        fileInput.click();
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        state.uploadedFile = file;
+        const cleanName = file.name.replace(/\.txt$/i, "");
+        document.getElementById("newBookTitle").value = cleanName;
+
+        file.arrayBuffer().then(function (buffer) {
+          const bytes = new Uint8Array(buffer);
+          let content;
+          try {
+            if (bytes[0] === 255 && bytes[1] === 254) content = new TextDecoder("utf-16le", {fatal:true}).decode(bytes);
+            else if (bytes[0] === 254 && bytes[1] === 255) content = new TextDecoder("utf-16be", {fatal:true}).decode(bytes);
+            else {
+              try { content = new TextDecoder("utf-8", {fatal:true}).decode(bytes); }
+              catch (_) { content = new TextDecoder("gb18030", {fatal:true}).decode(bytes); }
+            }
+          } catch (_) {
+            state.uploadedFile = null;
+            UI.toast("编码认不出来，请另存为 UTF-8 后重试", "error");
+            return;
+          }
+          if (state.uploadedFile !== file) return;
+          const charLen = Array.from(content.replace(/\s+/gu, "")).length;
+          const wordText = charLen >= 10000 ? `${(charLen / 10000).toFixed(1)}万字` : `${charLen}字`;
+          const { count: chapCount, unit } = previewChapters(content);
+          state.uploadedTxtStats = {wordCount: wordText, chapters: chapCount};
+          document.getElementById("dropZoneTitle").textContent = `已加载：${file.name}`;
+          document.getElementById("dropZoneMeta").textContent = `正文 ${wordText} · ${chapCount ? "识别到 " + formatChapterCount(chapCount, unit) : "未识别章节标题，将按阅读段落分页"}`;
+        }).catch(function () { UI.toast("文件读取失败，请重新选择", "error"); });
+      });
+
+      document.getElementById("importBookForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const title = document.getElementById("newBookTitle").value.trim();
+        if (!title) return;
+        const file = state.uploadedFile;
+
+        if (!file) {
+          UI.toast("先点上传框选一个 .txt 原文", "amber");
+          return;
+        }
+
+        closeModalById("importModal");
+        submitImport(file, title);
+      });
+    }
+
+    // 导入新书：txt 真上传进 输入/，再入队跑解说（P4）
+    async function submitImport(file, title) {
+      const stem = file.name.replace(/\.txt$/i, "");
+      let bookId = stem;
+
+      const buf = await file.arrayBuffer();
+      const up = await API.postRaw("/api/upload?name=" + encodeURIComponent(file.name), buf);
+      if (up.ok) {
+        bookId = up.data.book || stem;
+        UI.toast(`已上传《${bookId}》· ${up.data.chars} 字`, "success");
+      } else if (up.status === 409) {
+        bookId = stem;
+        UI.toast(`输入/ 里已有《${stem}》，跳过上传`, "amber");
+      } else {
+        UI.toast(up.error.title + (up.error.user_hint ? "：" + up.error.user_hint : ""), "error");
+        return;
+      }
+
+      // 只入库，不自动跑：书先进书架，用户在卡片上点「解说 / 关系 / 设定」才生成任务
+      await loadBooksFromServer();
+      renderShelf();
+      UI.toast(`《${bookId}》已上架，点卡片上的「解说」开始加工`, "success");
+      const target = document.querySelector(`[data-book-card="${CSS.escape(bookId)}"]`);
+      if (target && target.scrollIntoView) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    // 书架卡片上的阶段按钮：入队成功后直接去加工页看队列（P5 接线）
+    const STAGE_TEXT = { recap: "解说", graph: "人物关系", dossier: "人物设定", tag: "打标" };
+
+    async function runStage(bookId, action) {
+      const r = await API.post("/api/run", { book: bookId, action: action });
+      if (r.ok) {
+        const query = new URLSearchParams({book: bookId, queued: r.data.label || STAGE_TEXT[action] || action});
+        window.location.href = "./process.html?" + query;
+        return;
+      }
+      if (r.status === 409) {
+        const slug = r.error && r.error.slug;
+        UI.toast(r.error.user_hint || r.error.title, "amber");
+      } else {
+        UI.toast((r.error && (r.error.user_hint || r.error.title)) || "任务提交失败", "error");
+      }
+    }
+
+    // 兼容旧调用（任务弹窗里的「跑解说」）
+    async function runRecap(bookId) { return runStage(bookId, "recap"); }
+
+    // 本地书库里"还没上架"的 txt：由 /api/pending 现算，不再写死候选数组
+    async function loadPendingBooks() {
+      const r = await API.get("/api/pending");
+      if (r.ok && r.data && r.data.scan_dir) {
+        document.getElementById("localScanDir").textContent = r.data.scan_dir;
+        document.getElementById("localLibraryBtn").title = "查看 " + r.data.scan_dir;
+      }
+      if (!r.ok) return;
+      const items = (r.data && r.data.items) || [];
+      LOCAL_INPUT_CANDIDATES.length = 0;
+      LOCAL_INPUT_CANDIDATES.push(...items);
+      renderLocalShelfCandidates();
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      bindEvents();
+      renderPipelineTasks();
+      await loadSiteConfig();
+      await loadBooksFromServer();
+      loadPendingBooks();
+      // 开屏结尾显影的是哪本书，主视觉就接着那本书，match-cut 才对得上
+      const focus = new URLSearchParams(location.search).get("focus");
+      if (focus && state.books.some((b) => b.id === focus)) state.heroBookId = focus;
+      if (shouldPlayIntro()) {
+        location.assign("./intro.html");
+        return;
+      }
+      document.documentElement.classList.remove("pre-intro");
+      document.documentElement.classList.remove("from-intro");
+      renderShelf();
+    });
+
+    // 首次访问先进开屏（宇宙粒子 → 书架首页）；跳过后 sessionStorage 记一笔，不再重播
+    function shouldPlayIntro() {
+      if (!document.documentElement.classList.contains("pre-intro")) return false;
+      if (state.books.length === 0) return false;                       // 空书架直接进空态
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+      return true;
+    }
+
+    // 设置页写进 配置/ui.json 的显示偏好，首页真读（P3）
+    async function loadSiteConfig() {
+      const r = await API.get("/api/config");
+      if (r.ok && r.data && r.data.ui) {
+        state.ui = Object.assign(state.ui, r.data.ui);
+      }
+      applyGridCols();
+      startHeroAutoplay();
+    }
+
+    // 每行卡片数：手机 1 / 平板 2 / 桌面 3 的断点保持不变，只按偏好往下收
+    function applyGridCols() {
+      const gridEl = document.getElementById("booksGrid");
+      if (!gridEl) return;
+      const want = Math.max(1, Math.min(4, Number(state.ui.gridCols) || 3));
+      const w = window.innerWidth;
+      const cap = w >= 1280 ? 3 : (w >= 768 ? 2 : 1);
+      gridEl.style.gridTemplateColumns = `repeat(${Math.min(want, cap)}, minmax(0, 1fr))`;
+    }
+
+    window.addEventListener("resize", applyGridCols);
+
+    // 巨幕自动轮播：每 8 秒换下一部；弹窗打开、鼠标停在巨幕上或页面在后台时不动
+    let heroTimer = null;
+    function stopHeroAutoplay() {
+      if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
+    }
+    function startHeroAutoplay() {
+      stopHeroAutoplay();
+      if (!state.ui.heroAutoplay) return;
+      heroTimer = setInterval(() => {
+        if (document.hidden) return;
+        if (document.querySelector("#characterModal:not(.hidden), #localShelfModal:not(.hidden), #importModal:not(.hidden), #taskModal:not(.hidden)")) return;
+        const pool = state.realmFilter === "all"
+          ? state.books
+          : state.books.filter((b) => b.realm === state.realmFilter);
+        const list = pool.length > 0 ? pool : state.books;
+        if (list.length < 2) return;
+        const idx = list.findIndex((b) => b.id === state.heroBookId);
+        state.heroBookId = list[(idx + 1) % list.length].id;
+        renderHeroBillboard();
+        if (window.lucide) window.lucide.createIcons();
+      }, 8000);
+    }
+
+    // 唯一的接线点：GET /api/books 与首页数组同名（camelCase），不做字段映射
+    async function loadBooksFromServer() {
+      const shelfEl = document.getElementById("shelfGrid") || document.querySelector("main");
+      if (shelfEl) UI.setBlockState(shelfEl, "loading");
+      const r = await API.get("/api/books",
+        state.ui.showHiddenDirs ? { includeHidden: 1 } : null);
+      if (!r.ok) {
+        if (shelfEl) UI.setBlockState(shelfEl, "error", {
+          title: r.error.title || "书架数据加载失败",
+          user_hint: r.error.user_hint || r.error.detail || "",
+          retryable: true,
+          onRetry: loadBooksFromServer,
+        });
+        console.warn("[library] /api/books failed:", r.error);
+        return;
+      }
+      const data = r.data;
+      if (shelfEl) UI.setBlockState(shelfEl, "ready");
+
+      // 用 filterTags 替换写死的 FILTER_TAGS
+      const serverTags = Array.isArray(data.filterTags) ? data.filterTags : [];
+      FILTER_TAGS.length = 0;
+      FILTER_TAGS.push("全部", ...serverTags);
+
+      const list = Array.isArray(data.books) ? data.books : [];
+      books.length = 0;
+      books.push(...list);
+      state.books = structuredClone(books);
+      if (list.length > 0) state.heroBookId = list[0].id;
+
+      // 续读：从 /api/state 取 reading[id].lastChunk，标在卡片上
+      loadReadingProgress();
+    }
+
+    async function loadReadingProgress() {
+      const r = await API.get("/api/state");
+      if (!r.ok) return;
+      const reading = (r.data && r.data.reading) || {};
+      state.readingProgress = reading;
+      renderShelf();
+    }
+  </script>
+  <script src="./assets/api.js"></script>
+  <script src="./assets/reading-position.js"></script>
+  <script src="./assets/stages.js"></script>
+  <script src="./assets/ui.js"></script>
+</body>
+</html>

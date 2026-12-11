@@ -1,0 +1,258 @@
+{
+  "version": "1.2",
+  "fields": {
+    "era": "时代与地域",
+    "environment": "场景／地点细节",
+    "faceHair": "人物五官与发型",
+    "eyewear": "眼镜与头脸配件",
+    "build": "身高、体型与比例",
+    "wardrobe": "服装与搭配",
+    "palette": "主色和光线",
+    "props": "衣物配件与随身物品",
+    "expressions": "四种指定表情",
+    "materials": "面料与纹样"
+  },
+  "targets": {
+    "theme": {
+      "subjectType": "environment",
+      "composition": "Wide architectural establishing view of a quiet residential side street or landscape at the supplied location. Keep the view on unmarked building surfaces and natural details.",
+      "subjectRules": "Keep the specific region, era, weather and architecture from the scene details. Use bare brick, plain shutters and frosted glass with no signage fixtures. Seasonal ornaments are plain shapes such as lanterns; omit all signboards, posters, banners, and couplet paper. Vacant sidewalks, empty foreground and background.",
+      "fields": [
+        "era",
+        "environment",
+        "palette"
+      ],
+      "background": "scene",
+      "exclude": [
+        "signs, words, lettering, logos, and numbers",
+        "people, reflections of people, silhouettes, mannequins and posters",
+        "watermarks"
+      ]
+    },
+    "act1": {
+      "subjectType": "environment",
+      "composition": "Wide establishing view of an early-spring Beijing hutong residential street in soft morning light, wet pavement, bicycles, bare branches beginning to bud, no people.",
+      "subjectRules": "Keep the era and northern Chinese city architecture. No signboards, posters, banners or readable text. Empty street, quiet and lived-in.",
+      "fields": ["era", "environment", "palette"],
+      "background": "scene",
+      "exclude": ["signs, words, lettering, logos, and numbers", "people, reflections of people, silhouettes", "watermarks"]
+    },
+    "act2": {
+      "subjectType": "environment",
+      "composition": "Wide establishing view of a modern advertising agency open office in Beijing at dusk, glass partitions, empty desks, warm interior lights against blue evening windows, no people.",
+      "subjectRules": "Show a contemporary Chinese workplace interior, clean but not sterile. No readable text, logos or people.",
+      "fields": ["era", "environment", "palette"],
+      "background": "scene",
+      "exclude": ["signs, words, lettering, logos, and numbers", "people, reflections of people, silhouettes", "watermarks"]
+    },
+    "act3": {
+      "subjectType": "environment",
+      "composition": "Wide establishing view of a northern Chinese city street in light snow at dusk, warm shop windows, quiet road and parked bicycles, no people.",
+      "subjectRules": "Keep the northern winter atmosphere and period architecture. No readable text, signs or people.",
+      "fields": ["era", "environment", "palette"],
+      "background": "scene",
+      "exclude": ["signs, words, lettering, logos, and numbers", "people, reflections of people, silhouettes", "watermarks"]
+    },
+    "portrait": {
+      "subjectType": "character",
+      "composition": "Single adult or age-appropriate character, waist-up, face clearly readable and near the centre, entire hair and shoulders in frame, restrained studio background.",
+      "subjectRules": "Keep a readable silhouette and the full hairline. One person only.",
+      "fields": [
+        "era",
+        "faceHair",
+        "eyewear",
+        "build",
+        "wardrobe",
+        "props",
+        "expressions",
+        "palette"
+      ],
+      "background": "scene",
+      "exclude": [
+        "lettering",
+        "watermarks"
+      ]
+    },
+    "slot01_anchor": {
+      "subjectType": "character",
+      "composition": "Same person as reference, single standing full-body figure, head to soles visible, centred vertically, visible space around shoes and hair.",
+      "subjectRules": "Show one figure head to toe, with safety margins outside hair, sleeves and shoes. Preserve the specified stature, physique and visible eyewear. Stand with feet apart: keep a clear gap of background between the ankles and between the two shoes; the shoes must not touch or overlap.",
+      "fields": [
+        "era",
+        "faceHair",
+        "eyewear",
+        "build",
+        "wardrobe"
+      ],
+      "background": "green",
+      "exclude": [
+        "lettering",
+        "watermarks",
+        "background texture",
+        "floor shadows",
+        "colour gradients"
+      ]
+    },
+    "slot02_garment": {
+      "subjectType": "objects",
+      "composition": "Top-down catalogue photograph of exactly two empty garments laid flat side by side. Full garment outlines visible with space between both pieces.",
+      "subjectRules": "The specified outer garment lies flat on the left. The specified inner top lies flat on the right. Preserve the cut, fabric and colour of each item. Empty fabric with visibly flat neck openings and sleeves. If the character has no separate outer/inner, show the front and back of the single one-piece garment instead. Use the reference portrait only for the garment colour, fabric and cut; do not include the person, face, pose or background from the reference.",
+      "fields": [
+        "era",
+        "wardrobe",
+        "palette"
+      ],
+      "background": "green",
+      "exclude": [
+        "people, portraits, bodies, heads, hands, mannequins, hangers",
+        "lettering",
+        "watermarks",
+        "background texture",
+        "floor shadows",
+        "colour gradients"
+      ]
+    },
+    "slot03_intimate": {
+      "subjectType": "objects",
+      "composition": "Museum-style flat lay of relevant period underlayers and footwear: neatly folded fabric, socks, shoes and ties. Show clothing and objects only, evenly separated without overlap.",
+      "subjectRules": "Depict folded garments and footwear alone. Use an overhead layout and show the edges of each object.",
+      "fields": [
+        "era",
+        "wardrobe",
+        "props"
+      ],
+      "background": "green",
+      "exclude": [
+        "lettering",
+        "watermarks",
+        "background texture",
+        "floor shadows",
+        "colour gradients"
+      ]
+    },
+    "slot04_expressions": {
+      "subjectType": "character",
+      "composition": "Four head-and-shoulder views of exactly the same person evenly spaced in one horizontal row: neutral, pleased, focused, tired. Equal scale, all four faces fully visible.",
+      "subjectRules": "Repeat the same camera, light, hairstyle and face. Show four different expressions in a single horizontal row.",
+      "fields": [
+        "faceHair",
+        "eyewear",
+        "expressions",
+        "palette"
+      ],
+      "background": "green",
+      "exclude": [
+        "lettering",
+        "watermarks",
+        "background texture",
+        "floor shadows",
+        "colour gradients"
+      ]
+    },
+    "slot05_materials": {
+      "subjectType": "materials",
+      "composition": "Horizontal macro study of two or three separated swatches and seams from the character clothing, preserve fabric texture, centred with broad margins and no labels.",
+      "subjectRules": "Show two or three garment details, arranged as a wide macro study. Extreme close-up: fabric weave and seams fill the frame; no sleeves, collars or full garments.",
+      "fields": [
+        "wardrobe",
+        "materials",
+        "palette"
+      ],
+      "background": "green",
+      "exclude": [
+        "lettering",
+        "watermarks",
+        "background texture",
+        "floor shadows",
+        "colour gradients"
+      ]
+    },
+    "slot06_bag_props": {
+      "subjectType": "objects",
+      "composition": "Wide overhead flat lay of period-appropriate carried objects and open bag or pouch, each with room around it, no invented textual labels.",
+      "subjectRules": "Show a flat lay of an open pouch or bag and its documented contents.",
+      "fields": [
+        "era",
+        "props",
+        "palette"
+      ],
+      "background": "green",
+      "exclude": [
+        "lettering",
+        "watermarks",
+        "background texture",
+        "floor shadows",
+        "colour gradients"
+      ]
+    },
+    "layer_far": {
+      "subjectType": "environment",
+      "composition": "Extract the distant terrain or skyline from the reference. Keep the same horizon and camera. Environment only, exclude all people and figures. Keep a continuous horizontal band of distant features in the lower third, with the upper sky empty.",
+      "subjectRules": "Use the reference camera and horizon. Isolate only distant terrain with a wide connected footprint near the lower third.",
+      "fields": [
+        "era",
+        "environment"
+      ],
+      "background": "magenta",
+      "exclude": [
+        "lettering",
+        "watermarks",
+        "background texture",
+        "floor shadows",
+        "colour gradients"
+      ]
+    },
+    "layer_mid": {
+      "subjectType": "environment",
+      "composition": "Extract the middle-distance architecture or tree line from the same camera view as the reference. Exclude all people and figures. Keep shapes grounded near the lower corners and retain their horizontal placement.",
+      "subjectRules": "Keep the reference camera. Isolate middle-distance environment and retain original horizontal placement.",
+      "fields": [
+        "era",
+        "environment"
+      ],
+      "background": "magenta",
+      "exclude": [
+        "lettering",
+        "watermarks",
+        "background texture",
+        "floor shadows",
+        "colour gradients"
+      ]
+    },
+    "layer_near": {
+      "subjectType": "environment",
+      "composition": "Foreground architecture, branches or environmental framing elements from the same camera view. Exclude all people and figures. Place shapes at the frame edges and bottom, leaving the central view open.",
+      "subjectRules": "Keep the reference camera. Isolate near foreground objects with an open centre.",
+      "fields": [
+        "era",
+        "environment"
+      ],
+      "background": "magenta",
+      "exclude": [
+        "lettering",
+        "watermarks",
+        "background texture",
+        "floor shadows",
+        "colour gradients"
+      ]
+    },
+    "world_portrait": {
+      "subjectType": "character",
+      "composition": "Same person as reference, one full-body standing figure for a scene overlay, both feet on the same ground line, balanced centred silhouette, no cast shadow.",
+      "subjectRules": "Isolate a centred full-body character with both soles on a common ground line.",
+      "fields": [
+        "era",
+        "faceHair",
+        "wardrobe"
+      ],
+      "background": "green",
+      "exclude": [
+        "lettering",
+        "watermarks",
+        "background texture",
+        "floor shadows",
+        "colour gradients"
+      ]
+    }
+  }
+}

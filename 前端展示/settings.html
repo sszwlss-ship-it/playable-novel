@@ -1,0 +1,2911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="./assets/view-mode.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>穿书 · 典藏规制与设置</title>
+  <style>
+    /* =====================================================================
+       1. 暗金博物志 × 精装书版权页视觉令牌（与书架首页、加工中心完全同源）
+       ===================================================================== */
+    :root {
+      --bg: #080b12;
+      --card-bg: rgba(255, 255, 255, 0.07);
+      --card-border: rgba(212, 180, 131, 0.18);
+      --gold: #d4b483;
+      --gold-bright: #f3dfc1;
+      --blue: #5E9EFF;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --purple: #a78bfa;
+      --text-main: rgba(255, 255, 255, 0.93);
+      --text-sub: rgba(255, 255, 255, 0.60);
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+      --aura-primary: rgba(212, 180, 131, 0.16);
+      --aura-secondary: rgba(94, 158, 255, 0.10);
+      --font-serif: "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif;
+      --font-sans: "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    html, body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    /* 与书架首页、加工中心一脉相承的全屏光谱漫反射 + 1px 暗金建筑参考线 */
+    .ambient-colophon {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      transition: background 0.65s var(--ease);
+      background:
+        radial-gradient(ellipse 66% 50% at 24% 4%, var(--aura-primary) 0%, transparent 62%),
+        radial-gradient(ellipse 56% 44% at 82% 16%, var(--aura-secondary) 0%, transparent 58%),
+        radial-gradient(ellipse 80% 55% at 50% 100%, rgba(12, 17, 29, 0.85) 0%, transparent 70%);
+    }
+
+    .codex-outer-guides {
+      position: fixed;
+      top: 48px;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 1240px;
+      border-left: 1px solid rgba(212, 180, 131, 0.08);
+      border-right: 1px solid rgba(212, 180, 131, 0.08);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .film-grain {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.065) 0.75px, transparent 0.75px);
+      background-size: 12px 12px;
+    }
+
+    /* 首页/加工中心同款极细描边镂空数字 */
+    .hollow-num {
+      font-family: var(--font-serif);
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(212, 180, 131, 0.72);
+      font-weight: 900;
+      line-height: 1;
+      user-select: none;
+    }
+
+    /* 首页同款星芒暗金分隔线 (✦ ———— ✦) */
+    .codex-star-rule {
+      position: relative;
+      height: 1px;
+      background: var(--card-border);
+      margin: 6px 0 18px;
+    }
+    .codex-star-rule::before,
+    .codex-star-rule::after {
+      content: "✦";
+      position: absolute;
+      top: -6px;
+      font-size: 9px;
+      color: rgba(212, 180, 131, 0.65);
+      line-height: 1;
+    }
+    .codex-star-rule::before { left: 0; }
+    .codex-star-rule::after { right: 0; }
+
+    /* =====================================================================
+       2. 顶部 48px 固定液态玻璃条（与首页/加工中心完全一致的光学高光边缘）
+       ===================================================================== */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      height: 48px;
+      background: linear-gradient(180deg, rgba(8, 11, 18, 0.92) 0%, rgba(8, 11, 18, 0.76) 100%);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border-bottom: 1px solid var(--card-border);
+      box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 36px;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px 5px 6px;
+      border-radius: 999px;
+      color: var(--text-main);
+      transition: background 0.2s var(--ease), color 0.2s var(--ease);
+    }
+
+    .back-btn:hover {
+      background: rgba(212, 180, 131, 0.12);
+      color: var(--gold-bright);
+    }
+
+    .top-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .top-imprint-tag {
+      font-size: 11px;
+      color: rgba(212, 180, 131, 0.72);
+      letter-spacing: 0.18em;
+      padding-left: 12px;
+      border-left: 1px solid var(--card-border);
+      text-transform: uppercase;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .unsaved-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--amber);
+      transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+    }
+
+    .unsaved-indicator.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(6px);
+    }
+
+    .unsaved-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+    }
+
+    .save-solid-btn {
+      height: 31px;
+      padding: 0 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+      color: #080b12;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      box-shadow: 0 6px 20px rgba(212, 180, 131, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      transition: filter 0.2s var(--ease), transform 0.2s var(--ease);
+    }
+
+    .save-solid-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    /* =====================================================================
+       3. 精装书双联开本容器：左侧 200px 固定书脊目录 + 右侧 720px 居中版权页画心
+          收束在统一居中开本视窗内，消除左右割裂与大片死黑空洞
+       ===================================================================== */
+    .workspace-layout {
+      position: relative;
+      z-index: 1;
+      width: 1020px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 48px;
+      padding: 28px 26px 110px;
+    }
+
+    /* 左侧 200px 固定书脊导航 */
+    .side-nav {
+      position: sticky;
+      top: 76px;
+      width: 200px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.025) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      box-shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      padding: 18px 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .nav-folio-caption {
+      padding: 0 20px 12px;
+      border-bottom: 1px solid rgba(212, 180, 131, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-item-btn {
+      width: 100%;
+      height: 40px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-sub);
+      border-left: 2.5px solid transparent;
+      transition: all 0.22s var(--ease);
+      text-align: left;
+      letter-spacing: 0.05em;
+    }
+
+    .nav-item-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-item-btn.is-active {
+      border-left-color: var(--gold);
+      color: var(--gold-bright);
+      font-weight: 600;
+      background: linear-gradient(90deg, rgba(212, 180, 131, 0.18) 0%, rgba(212, 180, 131, 0.02) 92%);
+    }
+
+    .nav-roman {
+      font-family: var(--font-serif);
+      font-size: 11px;
+      color: rgba(212, 180, 131, 0.65);
+    }
+
+    .side-colophon-seal {
+      margin: 0 16px;
+      padding: 12px 12px 10px;
+      border-radius: 9px;
+      background: rgba(8, 11, 18, 0.55);
+      border: 1px solid rgba(212, 180, 131, 0.14);
+      font-family: var(--font-serif);
+      font-size: 11px;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.46);
+      letter-spacing: 0.05em;
+    }
+
+    .vermilion-stamp {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(248, 113, 113, 0.48);
+      background: rgba(127, 29, 29, 0.48);
+      color: #fecaca;
+      font-family: var(--font-serif);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+    }
+
+    /* 右侧严格 720px 居中版权页画心 */
+    .content-stage {
+      width: 720px;
+      flex-shrink: 0;
+    }
+
+    .colophon-sheet {
+      width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 38px;
+    }
+
+    /* 扉页电影暗场压印铭牌（与首页/加工中心同源 16:9 书斋手稿剧照漫射） */
+    .colophon-masthead {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(212, 180, 131, 0.30);
+      background: var(--card-bg);
+      box-shadow: 0 22px 52px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      padding: 24px 28px 22px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .masthead-backdrop-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: right 46%;
+      opacity: 0.72;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .masthead-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, rgba(8, 11, 18, 0.96) 0%, rgba(8, 11, 18, 0.80) 52%, rgba(8, 11, 18, 0.18) 100%),
+        linear-gradient(180deg, rgba(8, 11, 18, 0.30) 0%, rgba(8, 11, 18, 0.92) 100%);
+    }
+
+    .masthead-left,
+    .masthead-right {
+      position: relative;
+      z-index: 2;
+    }
+
+    .masthead-sub {
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      color: var(--gold);
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .masthead-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .masthead-title {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.12em;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
+    }
+
+    .masthead-desc {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .masthead-right {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    /* 分区通用头部（✦ + 衬线标题 + 镂空卷号） */
+    .setting-section {
+      scroll-margin-top: 68px;
+    }
+
+    .sec-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+
+    .sec-eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      color: rgba(212, 180, 131, 0.72);
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 3px;
+      display: block;
+    }
+
+    .sec-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .sec-star {
+      color: var(--gold);
+      font-size: 12px;
+    }
+
+    .sec-title {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.08em;
+    }
+
+    /* =====================================================================
+       4. 通用精装风暗金拨动开关 & 书签式分段选择器
+       ===================================================================== */
+    .gold-switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+      transition: all 0.25s var(--ease);
+      flex-shrink: 0;
+    }
+
+    .gold-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.62);
+      transition: transform 0.25s var(--ease), background 0.25s var(--ease);
+    }
+
+    .gold-switch.is-on {
+      background: linear-gradient(90deg, rgba(212, 180, 131, 0.34), rgba(243, 223, 193, 0.28));
+      border-color: var(--gold);
+    }
+
+    .gold-switch.is-on::after {
+      transform: translateX(18px);
+      background: var(--gold-bright);
+      box-shadow: 0 0 10px rgba(212, 180, 131, 0.85);
+    }
+
+    .segmented-group {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(8, 11, 18, 0.72);
+      border: 1px solid var(--card-border);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    .seg-btn {
+      min-width: 48px;
+      height: 26px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--text-sub);
+      border: 1px solid transparent;
+      transition: all 0.2s var(--ease);
+    }
+
+    .seg-btn:hover {
+      color: var(--text-main);
+    }
+
+    .seg-btn.is-active {
+      background: linear-gradient(180deg, rgba(212, 180, 131, 0.26) 0%, rgba(212, 180, 131, 0.14) 100%);
+      color: var(--gold-bright);
+      border-color: rgba(212, 180, 131, 0.52);
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 光学毛玻璃卡片通用基底 */
+    .glass-folio-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    /* =====================================================================
+       5. 区块 ①：标签体系（可展开维度卡片列表）
+       ===================================================================== */
+    .dim-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dim-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
+      border: 1px solid var(--card-border);
+      border-radius: 13px;
+      box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+      transition: border-color 0.25s var(--ease), transform 0.25s var(--ease);
+    }
+
+    .dim-card:hover {
+      border-color: rgba(212, 180, 131, 0.45);
+    }
+
+    .dim-card.is-open {
+      border-color: rgba(212, 180, 131, 0.36);
+    }
+
+    .dim-head {
+      height: 54px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .dim-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dim-index-num {
+      font-size: 18px;
+      width: 24px;
+    }
+
+    .dim-name {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.06em;
+    }
+
+    .dim-type-pill {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--gold-bright);
+      background: rgba(212, 180, 131, 0.14);
+      border: 1px solid rgba(212, 180, 131, 0.34);
+    }
+
+    /* 折叠态单行摘要：剧情引擎 · 12 个标签 · 多选 */
+    .dim-collapsed-summary {
+      font-size: 13px;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dim-collapsed-summary strong {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      color: var(--text-main);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .dim-arrow {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(212, 180, 131, 0.24);
+      background: rgba(8, 11, 18, 0.45);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold);
+      transition: transform 0.28s var(--ease), background 0.2s var(--ease);
+    }
+
+    .dim-card.is-open .dim-arrow {
+      transform: rotate(180deg);
+      background: rgba(212, 180, 131, 0.16);
+    }
+
+    .dim-body-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.28s var(--ease), opacity 0.28s var(--ease);
+    }
+
+    .dim-card.is-open .dim-body-collapse {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .dim-body-inner { overflow: hidden; }
+
+    .dim-body {
+      border-top: 1px solid rgba(212, 180, 131, 0.15);
+      background: rgba(8, 11, 18, 0.52);
+      padding: 16px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-inline-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 4px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tag-chip {
+      height: 28px;
+      padding: 0 9px 0 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+    }
+
+    .tag-chip:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .tag-chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .chip-del-btn {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1;
+      color: var(--text-sub);
+      transition: background 0.2s var(--ease), color 0.2s var(--ease);
+    }
+
+    .chip-del-btn:hover {
+      background: rgba(248, 113, 113, 0.22);
+      color: var(--red);
+    }
+
+    .chip-add-dashed {
+      height: 28px;
+      padding: 0 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--gold);
+      border: 1px dashed rgba(212, 180, 131, 0.48);
+      background: rgba(212, 180, 131, 0.04);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s var(--ease);
+    }
+
+    .chip-add-dashed:hover {
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+      background: rgba(212, 180, 131, 0.12);
+    }
+
+    /* 已屏蔽胶囊：置灰 + 删除线 + 悬停显示“恢复” */
+    .blocked-chip {
+      height: 26px;
+      padding: 0 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.38);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s var(--ease);
+    }
+
+    .blocked-chip .blocked-text {
+      text-decoration: line-through;
+    }
+
+    .blocked-chip .restore-hint {
+      display: none;
+      font-size: 11px;
+      color: var(--gold-bright);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .blocked-chip:hover {
+      border-style: solid;
+      border-color: rgba(212, 180, 131, 0.5);
+      background: rgba(212, 180, 131, 0.14);
+    }
+
+    .blocked-chip:hover .restore-hint {
+      display: inline;
+    }
+
+    /* 东方矿物釉色圆章色块（带玻璃内高光与白边选中环，杜绝廉价高饱和糖果点） */
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .color-dot-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.20);
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.32), inset 0 -2px 4px rgba(0, 0, 0, 0.55);
+      transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    .color-dot-btn:hover {
+      transform: scale(1.12);
+    }
+
+    .color-dot-btn.is-selected {
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 2px #080b12, 0 0 12px rgba(212, 180, 131, 0.65), inset 0 2px 3px rgba(255, 255, 255, 0.35);
+      transform: scale(1.12);
+    }
+
+    .prompt-textarea {
+      width: 100%;
+      background: rgba(8, 11, 18, 0.72);
+      border: 1px solid rgba(212, 180, 131, 0.18);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--text-sub);
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+    }
+
+    .prompt-textarea:focus {
+      border-color: var(--gold);
+      color: var(--text-main);
+    }
+
+    .inline-add-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(8, 11, 18, 0.9);
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 2px 6px 2px 11px;
+      height: 28px;
+    }
+
+    .inline-add-input {
+      width: 96px;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    /* =====================================================================
+       6. 区块 ②：自定义标签
+       ===================================================================== */
+    .custom-tag-panel {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .new-tag-popover {
+      margin-top: 2px;
+      padding: 13px 16px;
+      border-radius: 10px;
+      background: rgba(8, 11, 18, 0.82);
+      border: 1px solid rgba(212, 180, 131, 0.34);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .new-tag-popover.is-open { display: flex; }
+
+    .small-input {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(212, 180, 131, 0.26);
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .small-input:focus { border-color: var(--gold); }
+
+    /* =====================================================================
+       7. 区块 ③：生成参数（两列网格 + 90px 窄步进框 + 微光刻度底线 + 11px 说明）
+       ===================================================================== */
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .param-card {
+      padding: 15px 18px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .param-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .param-label-group {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .param-code {
+      font-family: var(--font-serif);
+      font-size: 11px;
+      color: var(--gold);
+      opacity: 0.8;
+    }
+
+    .param-name {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.04em;
+    }
+
+    .param-ctrl-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .narrow-stepper {
+      width: 90px;
+      height: 30px;
+      border-radius: 7px;
+      background: rgba(8, 11, 18, 0.78);
+      border: 1px solid rgba(212, 180, 131, 0.34);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .narrow-stepper:focus-within {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(212, 180, 131, 0.18);
+    }
+
+    .step-nudge-btn {
+      width: 22px;
+      height: 100%;
+      color: var(--gold);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s var(--ease);
+    }
+
+    .step-nudge-btn:hover {
+      background: rgba(212, 180, 131, 0.18);
+    }
+
+    .narrow-num-input {
+      width: 46px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+
+    .narrow-num-input::-webkit-outer-spin-button,
+    .narrow-num-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .param-unit {
+      font-size: 12px;
+      color: var(--text-sub);
+      min-width: 16px;
+    }
+
+    /* 参数档位微光游标尺 */
+    .param-gauge-track {
+      height: 2px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .param-gauge-fill {
+      height: 100%;
+      background: linear-gradient(90deg, rgba(212, 180, 131, 0.35), var(--gold));
+    }
+
+    .param-note {
+      font-size: 11px;
+      color: var(--text-sub);
+      text-align: right;
+      line-height: 1.35;
+    }
+
+    /* =====================================================================
+       8. 区块 ④：阶段开关（七行，关闭项降透明度 55% + 琥珀圆点禁用提示）
+       ===================================================================== */
+    .stage-switches-card {
+      overflow: hidden;
+    }
+
+    .stage-switch-row {
+      padding: 13px 20px;
+      border-bottom: 1px solid rgba(212, 180, 131, 0.11);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: opacity 0.25s var(--ease), background 0.25s var(--ease);
+    }
+
+    .stage-switch-row:last-child { border-bottom: none; }
+
+    .stage-switch-row.is-disabled {
+      opacity: 0.55;
+      background: rgba(8, 11, 18, 0.42);
+    }
+
+    .stage-sw-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .stage-sw-num {
+      font-size: 16px;
+      width: 24px;
+      flex-shrink: 0;
+    }
+
+    .stage-sw-name {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      min-width: 54px;
+    }
+
+    .stage-sw-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .amber-warn-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 7px rgba(251, 191, 36, 0.85);
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       9. 区块 ⑤：界面偏好（三张 60×40 装帧色卡 + 分段与开关列表）
+       ===================================================================== */
+    .pref-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .theme-swatches-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .theme-card-btn {
+      position: relative;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: rgba(8, 11, 18, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.22s var(--ease);
+    }
+
+    .theme-card-btn:hover {
+      border-color: rgba(212, 180, 131, 0.45);
+    }
+
+    .theme-card-btn.is-selected {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(212, 180, 131, 0.16) 0%, rgba(8, 11, 18, 0.72) 100%);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    }
+
+    /* 严格 60×40 渐变方块，内嵌微缩金色书框压纹 */
+    .theme-preview-rect {
+      width: 60px;
+      height: 40px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    .theme-preview-rect::after {
+      content: "✦";
+      position: absolute;
+      right: 6px;
+      bottom: 4px;
+      font-size: 9px;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .theme-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: block;
+      text-align: left;
+    }
+
+    .theme-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      display: block;
+      margin-top: 2px;
+      text-align: left;
+    }
+
+    .theme-check-badge {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: #080b12;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .theme-card-btn.is-selected .theme-check-badge {
+      display: inline-flex;
+    }
+
+    .pref-row {
+      padding-top: 14px;
+      border-top: 1px solid rgba(212, 180, 131, 0.11);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .pref-row-title {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      color: var(--text-main);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .pref-row-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+
+    /* =====================================================================
+       10. 区块 ⑥：数据维护 + 版权页底栏钢印锁定只读口径区
+       ===================================================================== */
+    .maint-actions-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .maint-btn {
+      height: 38px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s var(--ease);
+    }
+
+    .maint-btn-gold {
+      border: 1px solid var(--gold);
+      color: var(--gold-bright);
+      background: rgba(212, 180, 131, 0.08);
+    }
+    .maint-btn-gold:hover { background: rgba(212, 180, 131, 0.18); }
+
+    .maint-btn-red {
+      border: 1px solid var(--red);
+      color: var(--red);
+      background: rgba(248, 113, 113, 0.06);
+    }
+    .maint-btn-red:hover { background: rgba(248, 113, 113, 0.18); }
+
+    .readonly-colophon-box {
+      position: relative;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.022) 0px,
+        rgba(255, 255, 255, 0.022) 2px,
+        rgba(8, 11, 18, 0.55) 2px,
+        rgba(8, 11, 18, 0.55) 8px
+      );
+      padding: 16px 20px;
+      opacity: 0.68;
+      user-select: none;
+    }
+
+    .readonly-head {
+      font-family: var(--font-serif);
+      font-size: 12px;
+      color: var(--text-sub);
+      letter-spacing: 0.08em;
+      padding-bottom: 10px;
+      margin-bottom: 6px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .readonly-row {
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.54);
+    }
+
+    .readonly-row:last-child { border-bottom: none; }
+
+    .readonly-kv {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .readonly-k {
+      min-width: 118px;
+      color: rgba(255, 255, 255, 0.44);
+    }
+
+    .readonly-v {
+      font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    /* Toast 通知 */
+    .toast-stack {
+      position: fixed;
+      right: 28px;
+      bottom: 28px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      background: rgba(12, 16, 27, 0.96);
+      border: 1px solid var(--gold);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-colophon"></div>
+  <div class="codex-outer-guides"></div>
+
+  <!-- =====================================================================
+       顶部 48px 固定条
+       ===================================================================== -->
+  <header class="top-bar">
+    <div class="top-left">
+      <button type="button" class="back-btn" id="backToShelfBtn" title="返回穿书书架">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span class="top-title">设置</span>
+      </button>
+      <span class="top-imprint-tag">✦ 穿书 · EDITION COLOPHON</span>
+    </div>
+
+    <div class="top-right">
+      <span class="unsaved-indicator" id="unsavedIndicator">
+        <span class="unsaved-dot" aria-hidden="true"></span>
+        <span id="unsavedText">有 3 项未保存</span>
+      </span>
+      <button type="button" class="save-solid-btn" id="saveAllBtn">保存修改</button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       居中精装书双联开本：左侧 200px 书脊导航 + 右侧 720px 版权页画心
+       ===================================================================== -->
+  <div class="workspace-layout">
+    <aside class="side-nav" aria-label="设置分节导航">
+      <div>
+        <div class="nav-folio-caption">
+          <span>✦ FOLIO INDEX</span>
+          <span>卷叁</span>
+        </div>
+        <ul class="nav-list" id="sideNavList">
+          <li>
+            <button type="button" class="nav-item-btn is-active" data-nav-target="sec-taxonomy">
+              <span>标签体系</span>
+              <span class="nav-roman">Ⅰ</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item-btn" data-nav-target="sec-custom-tags">
+              <span>自定义标签</span>
+              <span class="nav-roman">Ⅱ</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item-btn" data-nav-target="sec-params">
+              <span>生成参数</span>
+              <span class="nav-roman">Ⅲ</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item-btn" data-nav-target="sec-stages">
+              <span>阶段开关</span>
+              <span class="nav-roman">Ⅳ</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item-btn" data-nav-target="sec-preferences">
+              <span>界面偏好</span>
+              <span class="nav-roman">Ⅴ</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item-btn" data-nav-target="sec-art">
+              <span>模型服务</span>
+              <span class="nav-roman">Ⅶ</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="nav-item-btn" data-nav-target="sec-maintenance">
+              <span>数据维护</span>
+              <span class="nav-roman">Ⅵ</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <div class="side-colophon-seal">
+        <div style="margin-bottom:6px;"><span class="vermilion-stamp">藏书规制印</span></div>
+        <div>暗金博物志 · 卷叁</div>
+        <div>单机本地引擎 v2.4</div>
+      </div>
+    </aside>
+
+    <main class="content-stage">
+      <div class="colophon-sheet">
+        <!-- 与首页/加工中心同源的 16:9 书斋夜灯剧照扉页铭牌 -->
+        <header class="colophon-masthead">
+          
+          <div class="film-grain" style="position:absolute;inset:0;z-index:1;opacity:0.35;pointer-events:none;"></div>
+          <div class="masthead-scrim"></div>
+
+          <div class="masthead-left">
+            <div class="masthead-sub">
+              <span>✦</span>
+              <span>CODEX COLOPHON &amp; TAXONOMY · 精装版权与编目规制</span>
+            </div>
+            <div class="masthead-title-row">
+              <h1 class="masthead-title">馆藏编目与流水线规制</h1>
+              <span class="vermilion-stamp">钦定校勘本</span>
+            </div>
+            <div class="masthead-desc">
+              <span>5 组打标维度</span>
+              <span style="color:rgba(212,180,131,0.5);">✦</span>
+              <span>5 / 7 阶段启用中</span>
+              <span style="color:rgba(212,180,131,0.5);">✦</span>
+              <span>本地生成设置</span>
+            </div>
+          </div>
+
+          <div class="masthead-right">
+            <span class="hollow-num" style="font-size: 42px;">03</span>
+            <span style="font-size: 11px; color: var(--gold-bright); letter-spacing: 0.1em;">FOLIO · 第三卷</span>
+          </div>
+        </header>
+
+        <!-- ===============================================================
+             ① 标签体系
+             =============================================================== -->
+        <section class="setting-section" id="sec-taxonomy">
+          <div class="sec-header">
+            <div>
+              <span class="sec-eyebrow">VOL. Ⅰ · TAXONOMY DIMENSIONS</span>
+              <div class="sec-title-wrap">
+                <span class="sec-star">✦</span>
+                <h2 class="sec-title">标签体系</h2>
+              </div>
+            </div>
+            <span style="font-size:12px;color:var(--text-sub);">控制模型自动打标词库与书架顶栏筛选器</span>
+          </div>
+          <div class="codex-star-rule"></div>
+
+          <div class="dim-stack" id="taxonomyContainer"></div>
+        </section>
+
+        <!-- ===============================================================
+             ② 自定义标签
+             =============================================================== -->
+        <section class="setting-section" id="sec-custom-tags">
+          <div class="sec-header">
+            <div>
+              <span class="sec-eyebrow">VOL. Ⅱ · PERSONAL BOOKMARKS</span>
+              <div class="sec-title-wrap">
+                <span class="sec-star">✦</span>
+                <h2 class="sec-title">自定义标签</h2>
+              </div>
+            </div>
+          </div>
+          <div class="codex-star-rule"></div>
+
+          <div class="glass-folio-card custom-tag-panel">
+            <p style="font-size: 12px; color: var(--text-sub);">
+              这些是你自己的标签，不参与打标，只用于书架筛选
+            </p>
+
+            <div class="chips-wrap" id="customTagsWrap"></div>
+
+            <div class="new-tag-popover" id="newCustomTagPanel">
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <input
+                  type="text"
+                  id="newCustomTagInput"
+                  class="small-input"
+                  placeholder="输入书架私有标签名…"
+                  maxlength="12"
+                />
+                <div class="swatch-row" id="newCustomTagColors"></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" id="cancelNewCustomTagBtn" class="seg-btn" style="border:1px solid rgba(255,255,255,0.14);">取消</button>
+                <button type="button" id="confirmNewCustomTagBtn" class="save-solid-btn" style="height:28px;padding:0 14px;">确定</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             ③ 生成参数
+             =============================================================== -->
+        <section class="setting-section" id="sec-params">
+          <div class="sec-header">
+            <div>
+              <span class="sec-eyebrow">VOL. Ⅲ · INFERENCE PARAMETERS</span>
+              <div class="sec-title-wrap">
+                <span class="sec-star">✦</span>
+                <h2 class="sec-title">生成参数</h2>
+              </div>
+            </div>
+          </div>
+          <div class="codex-star-rule"></div>
+
+          <div class="params-grid" id="paramsGrid"></div>
+          <p class="param-note" id="pipelineHint" style="margin-top:14px;"></p>
+        </section>
+
+        <!-- ===============================================================
+             ④ 阶段开关
+             =============================================================== -->
+        <section class="setting-section" id="sec-stages">
+          <div class="sec-header">
+            <div>
+              <span class="sec-eyebrow">VOL. Ⅳ · PIPELINE STAGE GATES</span>
+              <div class="sec-title-wrap">
+                <span class="sec-star">✦</span>
+                <h2 class="sec-title">阶段开关</h2>
+              </div>
+            </div>
+          </div>
+          <div class="codex-star-rule"></div>
+
+          <div class="glass-folio-card stage-switches-card" id="stageSwitchesList"></div>
+        </section>
+
+        <!-- ===============================================================
+             ⑤ 界面偏好
+             =============================================================== -->
+        <section class="setting-section" id="sec-preferences">
+          <div class="sec-header">
+            <div>
+              <span class="sec-eyebrow">VOL. Ⅴ · FOLIO APPEARANCE</span>
+              <div class="sec-title-wrap">
+                <span class="sec-star">✦</span>
+                <h2 class="sec-title">界面偏好</h2>
+              </div>
+            </div>
+          </div>
+          <div class="codex-star-rule"></div>
+
+          <div class="glass-folio-card pref-card">
+            <div>
+              <div class="field-label" style="margin-bottom: 10px;">
+                <span style="color:var(--gold);">✦</span>
+                <span>典藏装帧主题</span>
+              </div>
+              <div class="theme-swatches-grid" id="themeCardsWrap"></div>
+            </div>
+
+            <div class="pref-row">
+              <div>
+                <div class="pref-row-title">每行卡片数</div>
+                <div class="pref-row-sub">书架主网格单行并列展示的 16:9 电影海报列数</div>
+              </div>
+              <div class="segmented-group" data-seg-group="cardsPerRow">
+                <button type="button" class="seg-btn" data-val="1">1</button>
+                <button type="button" class="seg-btn" data-val="2">2</button>
+                <button type="button" class="seg-btn is-active" data-val="3">3</button>
+              </div>
+            </div>
+
+            <div class="pref-row">
+              <div>
+                <div class="pref-row-title">显示实验目录</div>
+                <div class="pref-row-sub">在顶部导航展示调试沙盒与本地原始切章目录入口</div>
+              </div>
+              <button type="button" class="gold-switch" data-pref-switch="showLabDir" aria-label="显示实验目录"></button>
+            </div>
+
+            <div class="pref-row">
+              <div>
+                <div class="pref-row-title">巨幕自动轮播</div>
+                <div class="pref-row-sub">书架首屏焦点展映巨幕每 8 秒平滑切换下一部馆藏</div>
+              </div>
+              <button type="button" class="gold-switch is-on" data-pref-switch="heroAutoplay" aria-label="巨幕自动轮播"></button>
+            </div>
+
+            <div class="pref-row">
+              <div>
+                <div class="pref-row-title">阅读字号</div>
+                <div class="pref-row-sub">沉浸阅读页正文宋刻与屏显黑体默认字号档位</div>
+              </div>
+              <div class="segmented-group" data-seg-group="fontSize">
+                <button type="button" class="seg-btn" data-val="小">小</button>
+                <button type="button" class="seg-btn is-active" data-val="中">中</button>
+                <button type="button" class="seg-btn" data-val="大">大</button>
+              </div>
+            </div>
+
+            <div class="pref-row">
+              <div>
+                <div class="pref-row-title">防剧透起始等级</div>
+                <div class="pref-row-sub">人物关系图谱默认折叠关键宿命转折的阶段阈值</div>
+              </div>
+              <div class="segmented-group" data-seg-group="spoilerGuard">
+                <button type="button" class="seg-btn is-active" data-val="前期">前期</button>
+                <button type="button" class="seg-btn" data-val="中期">中期</button>
+                <button type="button" class="seg-btn" data-val="后期">后期</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===============================================================
+             ⑦ 生图服务：默认文本模型 + 云端接口配置
+             =============================================================== -->
+        <section class="setting-section" id="sec-art">
+          <div class="sec-header">
+            <div>
+              <span class="sec-eyebrow">VOL. Ⅶ · MODEL SERVICE</span>
+              <div class="sec-title-wrap">
+                <span class="sec-star">✦</span>
+                <h2 class="sec-title">模型服务</h2>
+              </div>
+            </div>
+          </div>
+          <div class="codex-star-rule"></div>
+
+          <div class="glass-folio-card" style="padding:16px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>文本模型</strong>
+              <span style="font-size:12px;color:rgba(255,255,255,.45);">解说 / 关系 / 档案</span>
+            </div>
+            <div class="field-label" style="margin-bottom:8px;">默认文本模型</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="defaultModelSelect" style="flex:1;height:32px;background:#121827;color:inherit;border:1px solid #948466;border-radius:6px;padding:0 8px;"></select>
+              <button type="button" class="save-solid-btn" id="saveDefaultModel" style="height:32px;padding:0 16px;">保存</button>
+            </div>
+            <p class="param-note" style="margin-top:8px;">下一次启动文本模型时生效，正在跑的进程不受影响。</p>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px;">
+            <strong>生图服务</strong>
+            <span style="font-size:12px;color:rgba(255,255,255,.45);">本地 ComfyUI / 云端中转站</span>
+          </div>
+          <div class="glass-folio-card" id="artProviders" style="padding:16px;"></div>
+          <p class="param-note" id="artProviderHint" style="margin-top:10px;"></p>
+        </section>
+
+        <!-- ===============================================================
+             ⑥ 数据维护 + 钢印锁定只读口径
+             =============================================================== -->
+        <section class="setting-section" id="sec-maintenance">
+          <div class="sec-header">
+            <div>
+              <span class="sec-eyebrow">VOL. Ⅵ · ARCHIVE &amp; INVARIANTS</span>
+              <div class="sec-title-wrap">
+                <span class="sec-star">✦</span>
+                <h2 class="sec-title">数据维护</h2>
+              </div>
+            </div>
+          </div>
+          <div class="codex-star-rule"></div>
+
+          <div class="maint-actions-row">
+            <button type="button" class="maint-btn maint-btn-gold" data-maint-act="rebuild">重建书架数据</button>
+            <button type="button" class="maint-btn maint-btn-gold" data-maint-act="backup">备份用户状态</button>
+            <button type="button" class="maint-btn maint-btn-red" data-maint-act="clear-tags">清空标签缓存</button>
+            <button type="button" class="maint-btn maint-btn-red" data-maint-act="restore">恢复默认设置</button>
+          </div>
+
+          <div class="readonly-colophon-box" id="readonlyBox" aria-label="只读固定口径" data-production-only>
+            <div class="readonly-head">
+              <span>以下为固定口径，不可修改</span>
+              <span style="font-size: 10px; letter-spacing: 0.16em;">LOCKED SYSTEM INVARIANTS</span>
+            </div>
+
+            <div class="readonly-row">
+              <div class="readonly-kv">
+                <span class="readonly-k">片号基准</span>
+                <span class="readonly-v">0 基</span>
+              </div>
+              <span class="lock-icon-slot"></span>
+            </div>
+
+            <div class="readonly-row">
+              <div class="readonly-kv">
+                <span class="readonly-k">进度算法</span>
+                <span class="readonly-v">read_progress ÷ chunks_total</span>
+              </div>
+              <span class="lock-icon-slot"></span>
+            </div>
+
+            <div class="readonly-row">
+              <div class="readonly-kv">
+                <span class="readonly-k">正文有效阈值</span>
+                <span class="readonly-v">≥130 字</span>
+              </div>
+              <span class="lock-icon-slot"></span>
+            </div>
+
+            <div class="readonly-row">
+              <div class="readonly-kv">
+                <span class="readonly-k">标记格式</span>
+                <span class="readonly-v">&lt;!-- chunk N --&gt;</span>
+              </div>
+              <span class="lock-icon-slot"></span>
+            </div>
+
+            <div class="readonly-row">
+              <div class="readonly-kv">
+                <span class="readonly-k">书 ID</span>
+                <span class="readonly-v">取输入文件名</span>
+              </div>
+              <span class="lock-icon-slot"></span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 右下角轻提示 -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="./assets/api.js"></script>
+  <script src="./assets/ui.js"></script>
+  <script>
+    // =========================================================================
+    // 设置页 · 真数据接线（P3，2026-12-05）
+    // 数据来源：GET /api/config（taxonomy/ui/pipeline/stages/readonly/art）
+    // 保存：PUT /api/config {section, data}；恢复：POST /api/config/reset
+    // 外观保持原稿不变，只把演示数据换成真值。
+    // =========================================================================
+
+    // 东方矿物釉色 8 色盘：维度没配颜色时按序轮转
+    const SWATCH_PALETTE = [
+      "#d4b483", "#5E9EFF", "#fbbf24", "#f87171",
+      "#a78bfa", "#4ead8b", "#c08497", "#8b9bb4"
+    ];
+
+    const TYPE_LABEL = {
+      single_select: "单选",
+      single_select_routed: "单选 · 按频道分流",
+      multi_select: "多选",
+      boolean: "布尔"
+    };
+
+    const PARAM_DEFS = [
+      { id: "minWords", key: "targetWordsMin", code: "01", label: "单片字数下限",
+        min: 100, max: 1200, step: 10, unit: "字",
+        note: "低于下限只扣长度分；是否重写由长度闸门决定" },
+      { id: "maxWords", key: "targetWordsMax", code: "02", label: "单片字数上限",
+        min: 200, max: 1500, step: 10, unit: "字",
+        note: "超过上限按档扣分，不会直接拒收" },
+      { id: "rewriteScore", key: "rewriteThreshold", code: "03", label: "重写阈值",
+        min: 0, max: 100, step: 1, unit: "分",
+        note: "结构分低于此值时自动回炉重写一次" },
+      { id: "qualityFloor", key: "qualityFloor", code: "04", label: "拒收线",
+        min: 0, max: 100, step: 1, unit: "分",
+        note: "低于这条线直接记失败片，不再重写" },
+      { id: "temperature", key: "temperature", code: "05", label: "采样温度",
+        min: 0, max: 2, step: 0.1, unit: "",
+        note: "越低越忠于原文；控制叙述的稳定程度" },
+      { id: "timeoutSec", key: "requestTimeoutSec", code: "06", label: "单次超时",
+        min: 30, max: 3600, step: 30, unit: "秒",
+        note: "单片生成的最长等待时间" },
+      { id: "maxTokens", key: "maxTokens", code: "07", label: "生成预算",
+        min: 100, max: 8000, step: 100, unit: "tokens",
+        note: "限制单片输出长度；默认 1200，过低可能截断正文" }
+    ];
+
+    const THEMES = [
+      { id: "gold", name: "暗金", sub: "黑底博物志",
+        aura1: "rgba(212, 180, 131, 0.16)", aura2: "rgba(94, 158, 255, 0.10)",
+        grad: "linear-gradient(135deg, #080b12 0%, #2e2315 54%, #d4b483 100%)" },
+      { id: "jade", name: "寒玉", sub: "冷翠青石谱",
+        aura1: "rgba(78, 173, 139, 0.18)", aura2: "rgba(94, 158, 255, 0.12)",
+        grad: "linear-gradient(135deg, #071014 0%, #163b38 56%, #7fd1b9 100%)" },
+      { id: "loess", name: "黄土", sub: "关中苍凉卷",
+        aura1: "rgba(217, 119, 6, 0.19)", aura2: "rgba(180, 83, 9, 0.12)",
+        grad: "linear-gradient(135deg, #120c08 0%, #4d2b12 56%, #f59e0b 100%)" }
+    ];
+
+    const state = {
+      unsavedCount: 0,
+      dirty: { taxonomy: false, ui: false, pipeline: false },
+      saving: false,
+      addingCandidateDimId: null,     // "维度id|池名"；普通维度池名为空
+      newCustomColor: "#5E9EFF",
+      selectedTheme: "gold",
+      loaded: false,
+      config: null,
+      taxonomyRaw: null,
+      dimensions: [],
+      params: [],
+      stages: [],
+      themes: THEMES,
+      prefs: { gridCols: 3, fontSize: "中", showHiddenDirs: false, heroAutoplay: true },
+      customTags: [
+        { id: "ct-1", name: "在读", color: "#5E9EFF", bg: "rgba(94, 158, 255, 0.16)", border: "rgba(94, 158, 255, 0.45)" },
+        { id: "ct-2", name: "想读", color: "rgba(255,255,255,0.72)", bg: "rgba(255, 255, 255, 0.07)", border: "rgba(255, 255, 255, 0.22)" },
+        { id: "ct-3", name: "已读完", color: "#f3dfc1", bg: "rgba(212, 180, 131, 0.18)", border: "rgba(212, 180, 131, 0.48)" },
+        { id: "ct-4", name: "收藏", color: "#fbbf24", bg: "rgba(251, 191, 36, 0.16)", border: "rgba(251, 191, 36, 0.45)" }
+      ]
+    };
+
+    // =========================================================================
+    // 2. 工具函数
+    // =========================================================================
+    function esc(str) { return UI.escapeHtml(str); }
+
+    function markDirty(section) {
+      if (state.dirty[section] === false) state.dirty[section] = true;
+      state.unsavedCount += 1;
+      syncUnsavedUI();
+    }
+
+    function syncUnsavedUI() {
+      const wrap = document.getElementById("unsavedIndicator");
+      const textEl = document.getElementById("unsavedText");
+      const dirtyCount = Object.keys(state.dirty).filter(function (k) { return state.dirty[k]; }).length;
+      if (dirtyCount > 0) {
+        textEl.textContent = "有 " + state.unsavedCount + " 处未保存";
+        wrap.classList.remove("is-hidden");
+      } else {
+        wrap.classList.add("is-hidden");
+      }
+    }
+
+    function resetDirty() {
+      state.unsavedCount = 0;
+      state.dirty = { taxonomy: false, ui: false, pipeline: false };
+      syncUnsavedUI();
+    }
+
+    function getLockSvg() {
+      return (
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>' +
+          '<path d="M7 11V7a5 5 0 0 1 10 0v4"></path>' +
+        '</svg>'
+      );
+    }
+
+    function errorLine(payload) {
+      return '<div style="padding:18px;border-radius:10px;background:rgba(248,113,113,0.08);' +
+        'border:1px solid rgba(248,113,113,0.25);font-size:12px;color:rgba(255,255,255,0.78);">' +
+        '<div style="font-weight:600;color:#f87171;">⚠ ' + esc(payload.title || "加载失败") + '</div>' +
+        (payload.hint ? '<div style="margin-top:4px;color:rgba(255,255,255,0.55);">' + esc(payload.hint) + '</div>' : "") +
+        '</div>';
+    }
+
+    // =========================================================================
+    // 3. 数据整形：接口返回 → 页面结构
+    // =========================================================================
+    function typeLabelOf(dim) {
+      var base = TYPE_LABEL[dim.type] || dim.type || "单选";
+      if (typeof dim.max_items === "number" && dim.max_items > 0) {
+        base += " · 最多 " + dim.max_items + " 项";
+      }
+      return base;
+    }
+
+    function buildDimensions(taxonomy, ui) {
+      var dims = (taxonomy && taxonomy.dimensions) || {};
+      var colors = (ui && ui.dimColors) || {};
+      var filter = (ui && Array.isArray(ui.filterDims)) ? ui.filterDims : null;
+
+      return Object.keys(dims).map(function (id, idx) {
+        var d = dims[id] || {};
+        var pools = (d.pools && typeof d.pools === "object") ? d.pools : null;
+        var candidates = [];
+        var poolList = null;
+        var valuePool = {};
+
+        if (pools) {
+          poolList = Object.keys(pools).map(function (name) {
+            var values = (pools[name] || []).slice();
+            values.forEach(function (v) { valuePool[v] = name; });
+            candidates = candidates.concat(values);
+            return { name: name, values: values };
+          });
+        } else {
+          candidates = Array.isArray(d.options) ? d.options.slice() : [];
+          candidates.forEach(function (v) { valuePool[v] = ""; });
+        }
+
+        return {
+          id: id,
+          name: d.label || id,
+          isBoolean: d.type === "boolean",
+          typeLabel: typeLabelOf(d),
+          expanded: idx < 2,
+          color: colors[id] || SWATCH_PALETTE[idx % SWATCH_PALETTE.length],
+          showInFilter: filter === null ? true : filter.indexOf(id) >= 0,
+          promptGuide: d.rule_hint || "",
+          candidates: candidates,
+          blocked: Array.isArray(d.disabled_options) ? d.disabled_options.slice() : [],
+          pools: poolList,
+          valuePool: valuePool
+        };
+      });
+    }
+
+    function buildParams(pipeline) {
+      pipeline = pipeline || {};
+      return PARAM_DEFS.map(function (def) {
+        var val = pipeline[def.key];
+        return Object.assign({}, def, {
+          value: (typeof val === "number") ? val : def.min
+        });
+      });
+    }
+
+    function buildStages(stages) {
+      return (stages || []).map(function (st) {
+        return {
+          id: st.id,
+          name: st.label || st.id,
+          enabled: !!st.enabled,
+          wired: !!st.wired,
+          toggleable: !!st.toggleable,
+          desc: st.desc || ""
+        };
+      });
+    }
+
+    // =========================================================================
+    // 4. 渲染
+    // =========================================================================
+    function chipsHtml(dim, values, poolName) {
+      return values.map(function (tag) {
+        return (
+          '<span class="tag-chip" style="border-color:' + dim.color + '4d;">' +
+            '<span class="tag-chip-dot" style="background:' + dim.color + ';"></span>' +
+            '<span>' + esc(tag) + '</span>' +
+            '<button type="button" class="chip-del-btn" data-block-tag="' + esc(tag) + '" ' +
+              'data-dim-id="' + esc(dim.id) + '" data-pool="' + esc(poolName) + '" title="移入已屏蔽">×</button>' +
+          '</span>'
+        );
+      }).join("");
+    }
+
+    function addControlHtml(dim, poolName) {
+      var coord = dim.id + "|" + poolName;
+      if (state.addingCandidateDimId === coord) {
+        return (
+          '<span class="inline-add-box">' +
+            '<input type="text" class="inline-add-input" id="inlineAddInput-' + esc(coord) + '" placeholder="输入标签回车" maxlength="10" />' +
+            '<button type="button" class="chip-del-btn" data-confirm-inline-add="' + esc(coord) + '" style="color:#d4b483;" title="确定">✓</button>' +
+            '<button type="button" class="chip-del-btn" data-cancel-inline-add="' + esc(coord) + '" title="取消">×</button>' +
+          '</span>'
+        );
+      }
+      return '<button type="button" class="chip-add-dashed" data-open-inline-add="' + esc(coord) + '">+ 添加</button>';
+    }
+
+    function candidateRowsHtml(dim) {
+      if (dim.pools) {
+        return dim.pools.map(function (pool) {
+          return (
+            '<div class="field-row">' +
+              '<span class="field-label"><span style="color:var(--gold);">✦</span>' +
+                esc(pool.name) + '（' + pool.values.length + ' 项）</span>' +
+              '<div class="chips-wrap">' + chipsHtml(dim, pool.values, pool.name) +
+                addControlHtml(dim, pool.name) + '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+      return (
+        '<div class="field-row">' +
+          '<span class="field-label"><span style="color:var(--gold);">✦</span>候选标签（' +
+            dim.candidates.length + ' 项）</span>' +
+          '<div class="chips-wrap">' + chipsHtml(dim, dim.candidates, "") +
+            addControlHtml(dim, "") + '</div>' +
+        '</div>'
+      );
+    }
+
+    function renderTaxonomy() {
+      const container = document.getElementById("taxonomyContainer");
+      if (!state.dimensions.length) {
+        container.innerHTML = "";
+        return;
+      }
+
+      container.innerHTML = state.dimensions.map(function (dim, idx) {
+        const totalTags = dim.candidates.length;
+        const idxNum = String(idx + 1).padStart(2, "0");
+
+        const headerContentHtml = dim.expanded
+          ? (
+              '<div class="dim-head-left">' +
+                '<span class="hollow-num dim-index-num">' + idxNum + '</span>' +
+                '<span class="dim-name">' + esc(dim.name) + '</span>' +
+                '<span class="dim-type-pill">' + esc(dim.typeLabel) + '</span>' +
+              '</div>'
+            )
+          : (
+              '<div class="dim-collapsed-summary">' +
+                '<span class="hollow-num dim-index-num">' + idxNum + '</span>' +
+                '<strong>' + esc(dim.name) + '</strong>' +
+                '<span>·</span>' +
+                '<span>' + totalTags + ' 个标签</span>' +
+                '<span>·</span>' +
+                '<span style="color:var(--gold);">' + esc(dim.typeLabel) + '</span>' +
+              '</div>'
+            );
+
+        const blockedHtml = dim.blocked.length > 0
+          ? dim.blocked.map(function (bTag) {
+              return (
+                '<button type="button" class="blocked-chip" data-restore-tag="' + esc(bTag) + '" ' +
+                  'data-dim-id="' + esc(dim.id) + '" title="点击恢复至候选标签">' +
+                  '<span class="blocked-text">' + esc(bTag) + '</span>' +
+                  '<span class="restore-hint">恢复</span>' +
+                '</button>'
+              );
+            }).join("")
+          : '<span style="font-size:12px;color:rgba(255,255,255,0.28);">暂无已屏蔽标签（点击上方胶囊 × 可移入此处）</span>';
+
+        const swatchesHtml = SWATCH_PALETTE.map(function (hex) {
+          const selected = String(dim.color).toLowerCase() === hex.toLowerCase();
+          return (
+            '<button type="button" class="color-dot-btn ' + (selected ? "is-selected" : "") + '" ' +
+              'style="background:' + hex + ';" ' +
+              'data-pick-dim-color="' + hex + '" data-dim-id="' + dim.id + '" aria-label="选择颜色"></button>'
+          );
+        }).join("");
+
+        return (
+          '<article class="dim-card ' + (dim.expanded ? "is-open" : "") + '" data-dim-card="' + dim.id + '">' +
+            '<div class="dim-head" data-toggle-dim="' + dim.id + '">' +
+              headerContentHtml +
+              '<span class="dim-arrow" aria-hidden="true">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<polyline points="6 9 12 15 18 9"></polyline>' +
+                '</svg>' +
+              '</span>' +
+            '</div>' +
+            '<div class="dim-body-collapse">' +
+              '<div class="dim-body-inner">' +
+                '<div class="dim-body">' +
+                  candidateRowsHtml(dim) +
+                  '<div class="field-row">' +
+                    '<span class="field-label"><span style="color:var(--gold);">✦</span>已屏蔽（悬停显示恢复）</span>' +
+                    '<div class="chips-wrap">' + blockedHtml + '</div>' +
+                  '</div>' +
+                  '<div class="field-inline-row">' +
+                    '<span class="field-label"><span style="color:var(--gold);">✦</span>颜色</span>' +
+                    '<div class="swatch-row">' + swatchesHtml + '</div>' +
+                  '</div>' +
+                  '<div class="field-inline-row">' +
+                    '<span class="field-label"><span style="color:var(--gold);">✦</span>在筛选栏显示</span>' +
+                    '<button type="button" class="gold-switch ' + (dim.showInFilter ? "is-on" : "") + '" data-dim-filter-switch="' + dim.id + '" aria-label="在筛选栏显示"></button>' +
+                  '</div>' +
+                  '<div class="field-row">' +
+                    '<span class="field-label"><span style="color:var(--gold);">✦</span>给模型的说明</span>' +
+                    '<textarea rows="2" class="prompt-textarea" data-dim-prompt="' + dim.id + '">' + esc(dim.promptGuide) + '</textarea>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join("");
+    }
+
+    function renderCustomTags() {
+      const wrap = document.getElementById("customTagsWrap");
+      const chipsHtml = state.customTags.map(function (ct) {
+        return (
+          '<span class="tag-chip" style="background:' + ct.bg + ';border-color:' + ct.border + ';color:' + ct.color + ';">' +
+            '<span>' + esc(ct.name) + '</span>' +
+            '<button type="button" class="chip-del-btn" data-del-custom="' + ct.id + '" style="color:' + ct.color + ';" title="删除标签">×</button>' +
+          '</span>'
+        );
+      }).join("");
+
+      wrap.innerHTML =
+        chipsHtml +
+        '<button type="button" class="chip-add-dashed" id="openNewCustomTagBtn">+ 新建标签</button>';
+
+      const colorWrap = document.getElementById("newCustomTagColors");
+      const customPalette = ["#5E9EFF", "#8b9bb4", "#d4b483", "#fbbf24", "#f87171", "#a78bfa"];
+      colorWrap.innerHTML = customPalette.map(function (hex) {
+        const sel = state.newCustomColor.toLowerCase() === hex.toLowerCase();
+        return (
+          '<button type="button" class="color-dot-btn ' + (sel ? "is-selected" : "") + '" ' +
+            'style="background:' + hex + ';width:18px;height:18px;" ' +
+            'data-new-custom-color="' + hex + '" aria-label="选择标签色"></button>'
+        );
+      }).join("");
+    }
+
+    function renderParams() {
+      const grid = document.getElementById("paramsGrid");
+      grid.innerHTML = state.params.map(function (p) {
+        const ratio = Math.min(100, Math.max(6, Math.round(((p.value - p.min) / (p.max - p.min)) * 100)));
+        return (
+          '<div class="glass-folio-card param-card">' +
+            '<div class="param-top">' +
+              '<div class="param-label-group">' +
+                '<span class="param-code">P.' + p.code + '</span>' +
+                '<label class="param-name" for="param-' + p.id + '">' + esc(p.label) + '</label>' +
+              '</div>' +
+              '<div class="param-ctrl-wrap">' +
+                '<div class="narrow-stepper">' +
+                  '<button type="button" class="step-nudge-btn" data-step-dir="-1" data-param-id="' + p.id + '">−</button>' +
+                  '<input id="param-' + p.id + '" type="number" class="narrow-num-input" value="' + p.value + '" step="' + p.step + '" data-param-input="' + p.id + '" />' +
+                  '<button type="button" class="step-nudge-btn" data-step-dir="1" data-param-id="' + p.id + '">+</button>' +
+                '</div>' +
+                (p.unit ? '<span class="param-unit">' + esc(p.unit) + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="param-gauge-track"><div class="param-gauge-fill" style="width:' + ratio + '%;"></div></div>' +
+            '<div class="param-note">' + esc(p.note) + '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+      const hint = document.getElementById("pipelineHint");
+      if (hint) {
+        const wired = state.config && state.config.pipelineWired;
+        hint.textContent = wired
+          ? "保存后，下一个新启动的任务生效。"
+          : "改动会存进 配置/pipeline.json，但流水线现在仍读 config.py 常量——要等接入后才生效。";
+      }
+    }
+
+    function renderStageSwitches() {
+      const list = document.getElementById("stageSwitchesList");
+      list.innerHTML = state.stages.map(function (st, idx) {
+        const disabled = !st.enabled;
+        const numStr = String(idx + 1).padStart(2, "0");
+        let descText = disabled ? "这个阶段被禁用了，相关产物不会生成" : st.desc;
+        if (!st.wired) descText = st.id === 'cover' ? "可在加工中心手动提交生图任务，需要 ComfyUI 和本机图片模型" : "使用共享阅读页，无需单独生成";
+        else if (!st.toggleable) descText = "基础步骤，生成解说时自动执行";
+        const dotHtml = disabled ? '<span class="amber-warn-dot" aria-hidden="true"></span>' : "";
+
+        return (
+          '<div class="stage-switch-row ' + (disabled ? "is-disabled" : "") + '">' +
+            '<div class="stage-sw-left">' +
+              '<span class="hollow-num stage-sw-num">' + numStr + '</span>' +
+              '<span class="stage-sw-name">' + esc(st.name) + '</span>' +
+              '<span class="stage-sw-desc" style="' + (disabled ? "color:#fbbf24;" : "") + '">' +
+                dotHtml +
+                '<span>' + esc(descText) + '</span>' +
+              '</span>' +
+            '</div>' +
+            '<button type="button" class="gold-switch ' + (st.enabled ? "is-on" : "") + '" data-stage-toggle="' + esc(st.id) + '" ' + (!st.toggleable ? 'disabled ' : '') + 'aria-label="切换' + esc(st.name) + '阶段"></button>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function renderThemeCards() {
+      const wrap = document.getElementById("themeCardsWrap");
+      wrap.innerHTML = state.themes.map(function (th) {
+        const selected = state.selectedTheme === th.id;
+        return (
+          '<button type="button" class="theme-card-btn ' + (selected ? "is-selected" : "") + '" data-pick-theme="' + th.id + '">' +
+            '<span class="theme-preview-rect" style="background:' + th.grad + ';"></span>' +
+            '<span>' +
+              '<span class="theme-title">' + esc(th.name) + '</span>' +
+              '<span class="theme-sub">' + esc(th.sub) + '</span>' +
+            '</span>' +
+            '<span class="theme-check-badge" aria-hidden="true">' +
+              '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
+                '<polyline points="20 6 9 17 4 12"></polyline>' +
+              '</svg>' +
+            '</span>' +
+          '</button>'
+        );
+      }).join("");
+    }
+
+    function renderPreferences(ui) {
+      ui = ui || {};
+      state.prefs = {
+        gridCols: Number(ui.gridCols) || 3,
+        fontSize: ui.fontSize || "中",
+        showHiddenDirs: !!ui.showHiddenDirs,
+        heroAutoplay: ui.heroAutoplay !== false
+      };
+      setSegActive("cardsPerRow", String(state.prefs.gridCols));
+      setSegActive("fontSize", state.prefs.fontSize);
+      setSwitchState("showLabDir", state.prefs.showHiddenDirs);
+      setSwitchState("heroAutoplay", state.prefs.heroAutoplay);
+      state.selectedTheme = ui.theme || "gold";
+      renderThemeCards();
+      applyTheme(state.selectedTheme);
+    }
+
+    function setSegActive(group, value) {
+      const box = document.querySelector('[data-seg-group="' + group + '"]');
+      if (!box) return;
+      box.querySelectorAll(".seg-btn").forEach(function (b) {
+        b.classList.toggle("is-active", b.dataset.val === value);
+      });
+    }
+
+    function setSwitchState(name, on) {
+      const el = document.querySelector('[data-pref-switch="' + name + '"]');
+      if (!el) return;
+      el.classList.toggle("is-on", !!on);
+    }
+
+    function applyTheme(themeId) {
+      const th = state.themes.find(function (t) { return t.id === themeId; });
+      if (!th) return;
+      document.documentElement.style.setProperty("--aura-primary", th.aura1);
+      document.documentElement.style.setProperty("--aura-secondary", th.aura2);
+    }
+
+    function renderReadonly(items) {
+      const box = document.getElementById("readonlyBox");
+      if (!box) return;
+      const head = box.querySelector(".readonly-head");
+      const headHtml = head ? head.outerHTML : "";
+      box.innerHTML = headHtml + (items || []).map(function (item) {
+        return (
+          '<div class="readonly-row" title="' + esc(item.note || "") + '">' +
+            '<div class="readonly-kv">' +
+              '<span class="readonly-k">' + esc(item.label) + '</span>' +
+              '<span class="readonly-v">' + esc(item.value) + '</span>' +
+            '</div>' +
+            '<span class="lock-icon-slot"></span>' +
+          '</div>'
+        );
+      }).join("");
+      renderLocks();
+    }
+
+    function renderLocks() {
+      document.querySelectorAll(".lock-icon-slot").forEach(function (slot) {
+        slot.innerHTML = getLockSvg();
+      });
+    }
+
+    // =========================================================================
+    // 5. 读配置
+    // =========================================================================
+    function renderDefaultModel(model) {
+      const select = document.getElementById("defaultModelSelect");
+      select.replaceChildren();
+      ((model && model.profiles) || []).forEach(function (row) {
+        const option = document.createElement("option");
+        option.value = row.id;
+        option.textContent = row.label || row.id;
+        if (row.id === (model && model.active)) option.selected = true;
+        select.appendChild(option);
+      });
+    }
+
+    async function saveDefaultModel() {
+      const select = document.getElementById("defaultModelSelect");
+      const r = await API.put("/api/config", { section: "model", data: { active: select.value } });
+      if (!r.ok) {
+        UI.toast(r.error.title + (r.error.detail ? "：" + r.error.detail : ""), "error");
+        return;
+      }
+      UI.toast("默认文本模型已保存，下次启动生效", "success");
+    }
+
+    function providerField(labelText, placeholder, type) {
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "margin-bottom:8px;";
+      const label = document.createElement("label");
+      label.className = "field-label";
+      label.textContent = labelText;
+      const input = document.createElement("input");
+      input.type = type || "text";
+      input.placeholder = placeholder;
+      input.style.cssText = "width:100%;height:30px;background:#121827;color:inherit;border:1px solid #948466;border-radius:6px;padding:0 8px;margin-top:4px;";
+      wrap.append(label, input);
+      return { wrap, input };
+    }
+
+    function providerCard(row) {
+      const card = document.createElement("div");
+      card.style.cssText = "border-top:1px solid rgba(255,255,255,.08);padding:14px 0;";
+
+      const title = document.createElement("div");
+      title.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;";
+      const name = document.createElement("strong");
+      name.textContent = row.label || row.id;
+      const badge = document.createElement("span");
+      badge.style.cssText = "font-size:12px;color:" + (row.configured ? "#7fc8a9" : "rgba(255,255,255,.45)");
+      badge.textContent = row.configured ? "已配置" : "未配置";
+      title.append(name, badge);
+
+      const base = providerField("接口地址 base_url", "https://中转站地址");
+      base.input.className = "art-base";
+      base.input.value = row.base_url || "";
+      const key = providerField("API Key", row.keySet ? "已保存，留空不改" : "sk-...", "password");
+      key.input.className = "art-key";
+
+      const modelWrap = document.createElement("div");
+      modelWrap.style.cssText = "margin-bottom:8px;";
+      const modelLabel = document.createElement("label");
+      modelLabel.className = "field-label";
+      modelLabel.textContent = "模型";
+      const modelRow = document.createElement("div");
+      modelRow.style.cssText = "display:flex;gap:8px;margin-top:4px;";
+      const modelInput = document.createElement("input");
+      modelInput.className = "art-model";
+      modelInput.value = row.model || "";
+      modelInput.style.cssText = "flex:1;height:30px;background:#121827;color:inherit;border:1px solid #948466;border-radius:6px;padding:0 8px;";
+      const pull = document.createElement("button");
+      pull.type = "button";
+      pull.className = "text-btn";
+      pull.textContent = "拉取模型";
+      const modelSelect = document.createElement("select");
+      modelSelect.style.cssText = "display:none;width:100%;height:30px;background:#121827;color:inherit;border:1px solid #948466;border-radius:6px;padding:0 8px;margin-top:6px;";
+      modelRow.append(modelInput, pull);
+      modelWrap.append(modelLabel, modelRow, modelSelect);
+
+      const save = document.createElement("button");
+      save.type = "button";
+      save.className = "save-solid-btn";
+      save.style.cssText = "height:30px;padding:0 16px;margin-top:4px;";
+      save.textContent = "保存接口";
+
+      card.append(title, base.wrap, key.wrap, modelWrap, save);
+
+      pull.addEventListener("click", async function () {
+        pull.disabled = true;
+        pull.textContent = "读取中…";
+        const r = await API.get("/api/art/models", { provider: row.id });
+        pull.disabled = false;
+        pull.textContent = "拉取模型";
+        if (!r.ok) {
+          UI.toast(r.error.title + (r.error.detail ? "：" + r.error.detail : ""), "error");
+          return;
+        }
+        const models = r.data.models || [];
+        if (!models.length) {
+          UI.toast("接口没有返回模型", "info");
+          return;
+        }
+        modelSelect.replaceChildren();
+        models.forEach(function (model) {
+          const option = document.createElement("option");
+          option.value = model.id;
+          option.textContent = model.id + ((model.endpoints || []).length ? " · " + model.endpoints.join("/") : "");
+          if (model.id === modelInput.value) option.selected = true;
+          modelSelect.appendChild(option);
+        });
+        modelSelect.style.display = "block";
+        modelSelect.onchange = function () { modelInput.value = modelSelect.value; };
+        if (!modelInput.value) modelInput.value = models[0].id;
+      });
+
+      save.addEventListener("click", async function () {
+        save.disabled = true;
+        const r = await API.post("/api/art/provider", {
+          provider: row.id,
+          base_url: base.input.value.trim(),
+          api_key: key.input.value.trim(),
+          model: modelInput.value.trim(),
+          type: row.type || "gemini"
+        });
+        save.disabled = false;
+        if (!r.ok) {
+          UI.toast(r.error.title + (r.error.detail ? "：" + r.error.detail : ""), "error");
+          return;
+        }
+        key.input.value = "";
+        UI.toast("接口已保存", "success");
+        loadArtProviders();
+      });
+      return card;
+    }
+
+    async function loadArtProviders() {
+      const box = document.getElementById("artProviders");
+      const hint = document.getElementById("artProviderHint");
+      const r = await API.get("/api/art/providers");
+      if (!r.ok) {
+        box.textContent = "生图接口配置读取失败";
+        return;
+      }
+      box.replaceChildren();
+      Object.values(r.data.providers || {}).forEach(function (row) {
+        box.appendChild(providerCard(row));
+      });
+      hint.textContent = "密钥只写本地 配置/生图接口.local.json，页面不回显明文。";
+    }
+
+    async function loadConfig() {
+      const r = await API.get("/api/config");
+      if (!r.ok) {
+        const hint = r.error.user_hint || r.error.detail || "";
+        UI.toast(r.error.title + (hint ? "：" + hint : ""), "error");
+        document.getElementById("taxonomyContainer").innerHTML =
+          errorLine({ title: r.error.title, hint: hint });
+        document.getElementById("paramsGrid").innerHTML =
+          errorLine({ title: "生成参数没读到", hint: "接口应该返回 501 之外的错误体，按提示处理后重试。" });
+        document.getElementById("stageSwitchesList").innerHTML = "";
+        return;
+      }
+
+      state.config = r.data;
+      state.taxonomyRaw = r.data.taxonomy || {};
+      state.dimensions = buildDimensions(state.taxonomyRaw, r.data.ui);
+      state.params = buildParams(r.data.pipeline);
+      state.stages = buildStages(r.data.stages);
+      state.loaded = true;
+
+      renderTaxonomy();
+      renderCustomTags();
+      renderParams();
+      renderStageSwitches();
+      renderPreferences(r.data.ui);
+      renderReadonly(r.data.readonly);
+      renderDefaultModel(r.data.model);
+      loadArtProviders();
+      resetDirty();
+    }
+
+    // =========================================================================
+    // 6. 保存
+    // =========================================================================
+    function taxonomyPayload() {
+      const raw = JSON.parse(JSON.stringify(state.taxonomyRaw || {}));
+      const dims = raw.dimensions || (raw.dimensions = {});
+      state.dimensions.forEach(function (dim) {
+        const target = dims[dim.id] || (dims[dim.id] = {});
+        if (dim.pools) {
+          const pools = {};
+          dim.pools.forEach(function (p) { pools[p.name] = p.values.slice(); });
+          target.pools = pools;
+          delete target.options;
+        } else if (!dim.isBoolean) {
+          target.options = dim.candidates.slice();
+        }
+        if (!dim.isBoolean) target.disabled_options = dim.blocked.slice();
+        target.rule_hint = dim.promptGuide;
+        if (!target.label) target.label = dim.name;
+        if (!target.type) target.type = "single_select";
+      });
+      return raw;
+    }
+
+    function uiPayload() {
+      const dimColors = {};
+      const filterDims = [];
+      state.dimensions.forEach(function (dim) {
+        dimColors[dim.id] = dim.color;
+        if (dim.showInFilter) filterDims.push(dim.id);
+      });
+      return {
+        theme: state.selectedTheme,
+        gridCols: state.prefs.gridCols,
+        showHiddenDirs: state.prefs.showHiddenDirs,
+        heroAutoplay: state.prefs.heroAutoplay,
+        fontSize: state.prefs.fontSize,
+        dimColors: dimColors,
+        filterDims: filterDims
+      };
+    }
+
+    function pipelinePayload() {
+      const payload = {};
+      state.params.forEach(function (p) { payload[p.key] = p.value; });
+      const stages = {};
+      state.stages.forEach(function (st) { stages[st.id] = st.enabled; });
+      payload.stages = stages;
+      return payload;
+    }
+
+    async function saveAll() {
+      if (state.saving) return;
+      const jobs = [];
+      if (state.dirty.taxonomy) {
+        const problems = validateTaxonomyClient();
+        if (problems.length) {
+          UI.toast("词表没通过校验：" + problems[0], "error");
+          return;
+        }
+        jobs.push({ section: "taxonomy", req: API.put("/api/config", { section: "taxonomy", data: taxonomyPayload() }) });
+      }
+      if (state.dirty.ui) {
+        jobs.push({ section: "ui", req: API.put("/api/config", { section: "ui", data: uiPayload() }) });
+      }
+      if (state.dirty.pipeline) {
+        jobs.push({ section: "pipeline", req: API.put("/api/config", { section: "pipeline", data: pipelinePayload() }) });
+      }
+      if (!jobs.length) {
+        UI.toast("没有改动需要保存", "info");
+        return;
+      }
+
+      state.saving = true;
+      const results = await Promise.all(jobs.map(function (j) { return j.req; }));
+      state.saving = false;
+
+      const failed = results
+        .map(function (r, i) { return { r: r, section: jobs[i].section }; })
+        .filter(function (it) { return !it.r.ok; });
+
+      if (failed.length) {
+        const first = failed[0].r;
+        const kind = API.isNotImplemented(first) ? "amber" : "error";
+        UI.toast(first.error.title + (first.error.detail ? "：" + first.error.detail : ""), kind);
+        return;                       // 失败不清 dirty，未保存的不丢
+      }
+
+      const taxIndex = jobs.findIndex(function (j) { return j.section === "taxonomy"; });
+      const taxResult = taxIndex >= 0 ? results[taxIndex] : null;
+      resetDirty();
+
+      if (taxResult && taxResult.ok && taxResult.data && taxResult.data.needsRetag) {
+        UI.toast("词表已保存。要重跑打标并先删旧缓存，否则读不到新词表。", "amber",
+          "现在清缓存", function () { clearTagCache(); });
+        return;
+      }
+      UI.toast("已保存", "success");
+    }
+
+    function validateTaxonomyClient() {
+      const problems = [];
+      state.dimensions.forEach(function (dim) {
+        if (!dim.promptGuide || !dim.promptGuide.trim()) {
+          problems.push("「" + dim.name + "」缺给模型的说明");
+        }
+        if (dim.isBoolean) return;          // 布尔维度没有候选词，不算错
+        const all = dim.candidates.concat(dim.blocked);
+        if (!all.length) problems.push("「" + dim.name + "」一个标签都没有");
+        const seen = {};
+        all.forEach(function (t) {
+          if (seen[t]) problems.push("「" + dim.name + "」里「" + t + "」重复");
+          seen[t] = true;
+        });
+      });
+      return problems;
+    }
+
+    // =========================================================================
+    // 7. 数据维护
+    // =========================================================================
+    async function rebuildCatalog() {
+      UI.toast("正在重建书架数据…", "info");
+      const r = await API.get("/api/books");
+      if (!r.ok) {
+        UI.toast(r.error.title + (r.error.user_hint ? "：" + r.error.user_hint : ""), "error");
+        return;
+      }
+      const count = (r.data.books || []).length;
+      UI.toast("书架数据已重建：" + count + " 本", "success");
+    }
+
+    async function backupState() {
+      const r = await API.get("/api/state");
+      if (!r.ok) {
+        UI.toast(r.error.title, "error");
+        return;
+      }
+      const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      a.href = url;
+      a.download = "用户状态备份-" + stamp + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      UI.toast("已导出用户状态备份", "success");
+    }
+
+    async function clearTagCache() {
+      if (!window.confirm("会删掉 标签/ 下的打标缓存（明细 jsonl 与汇总 csv），下次打标重新生成。继续？")) return;
+      const r = await API.post("/api/config/reset", { section: "taxonomy" });
+      if (!r.ok) {
+        UI.toast(r.error.title + (r.error.detail ? "：" + r.error.detail : ""), "error");
+        return;
+      }
+      UI.toast("已清掉 " + (r.data.cleared || 0) + " 个打标缓存文件，重跑打标才会用新词表", "success");
+    }
+
+    async function restoreDefaults() {
+      if (!window.confirm("会重置界面偏好与生成参数；词表与生图档案不动。继续？")) return;
+      const r = await API.post("/api/config/reset", { section: "all" });
+      if (!r.ok) {
+        UI.toast(r.error.title, "error");
+        return;
+      }
+      UI.toast("已恢复默认设置", "success");
+      await loadConfig();
+    }
+
+    // =========================================================================
+    // 8. 事件绑定
+    // =========================================================================
+    function bindEvents() {
+      document.getElementById("backToShelfBtn").addEventListener("click", function () {
+        window.location.href = "./index.html";
+      });
+
+      document.getElementById("saveAllBtn").addEventListener("click", saveAll);
+      document.getElementById("saveDefaultModel").addEventListener("click", saveDefaultModel);
+
+      document.getElementById("sideNavList").addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-nav-target]");
+        if (!btn) return;
+        const targetId = btn.dataset.navTarget;
+        document.querySelectorAll(".nav-item-btn").forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        const targetSec = document.getElementById(targetId);
+        if (targetSec) {
+          targetSec.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+
+      const sectionIds = [
+        "sec-taxonomy", "sec-custom-tags", "sec-params",
+        "sec-stages", "sec-preferences", "sec-maintenance"
+      ];
+      window.addEventListener("scroll", function () {
+        let currentId = sectionIds[0];
+        sectionIds.forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el && el.getBoundingClientRect().top <= 130) currentId = id;
+        });
+        document.querySelectorAll(".nav-item-btn").forEach(function (b) {
+          b.classList.toggle("is-active", b.dataset.navTarget === currentId);
+        });
+      }, { passive: true });
+
+      const taxContainer = document.getElementById("taxonomyContainer");
+      taxContainer.addEventListener("click", function (e) {
+        const head = e.target.closest("[data-toggle-dim]");
+        if (head) {
+          const dim = findDim(head.dataset.toggleDim);
+          if (dim) { dim.expanded = !dim.expanded; renderTaxonomy(); }
+          return;
+        }
+
+        const blockBtn = e.target.closest("[data-block-tag]");
+        if (blockBtn) {
+          const dim = findDim(blockBtn.dataset.dimId);
+          if (dim) {
+            const tag = blockBtn.dataset.blockTag;
+            const pool = blockBtn.dataset.pool || "";
+            if (dim.pools && pool) {
+              const target = dim.pools.find(function (p) { return p.name === pool; });
+              if (target) target.values = target.values.filter(function (t) { return t !== tag; });
+            } else {
+              dim.candidates = dim.candidates.filter(function (t) { return t !== tag; });
+            }
+            if (dim.blocked.indexOf(tag) < 0) dim.blocked.push(tag);
+            dim.valuePool[tag] = pool;
+            markDirty("taxonomy");
+            renderTaxonomy();
+            UI.toast("已将「" + tag + "」移入已屏蔽列表", "info");
+          }
+          return;
+        }
+
+        const restoreBtn = e.target.closest("[data-restore-tag]");
+        if (restoreBtn) {
+          const dim = findDim(restoreBtn.dataset.dimId);
+          if (dim) {
+            const tag = restoreBtn.dataset.restoreTag;
+            dim.blocked = dim.blocked.filter(function (t) { return t !== tag; });
+            const pool = dim.valuePool[tag] || "";
+            if (dim.pools && pool) {
+              const target = dim.pools.find(function (p) { return p.name === pool; });
+              if (target && target.values.indexOf(tag) < 0) target.values.push(tag);
+            } else if (!dim.pools && dim.candidates.indexOf(tag) < 0) {
+              dim.candidates.push(tag);
+            }
+            markDirty("taxonomy");
+            renderTaxonomy();
+            UI.toast("已恢复候选标签「" + tag + "」", "info");
+          }
+          return;
+        }
+
+        const openAdd = e.target.closest("[data-open-inline-add]");
+        if (openAdd) {
+          state.addingCandidateDimId = openAdd.dataset.openInlineAdd;
+          renderTaxonomy();
+          const inp = document.getElementById("inlineAddInput-" + state.addingCandidateDimId);
+          if (inp) inp.focus();
+          return;
+        }
+
+        const confirmAdd = e.target.closest("[data-confirm-inline-add]");
+        if (confirmAdd) { commitInlineCandidate(confirmAdd.dataset.confirmInlineAdd); return; }
+
+        const cancelAdd = e.target.closest("[data-cancel-inline-add]");
+        if (cancelAdd) { state.addingCandidateDimId = null; renderTaxonomy(); return; }
+
+        const colorBtn = e.target.closest("[data-pick-dim-color]");
+        if (colorBtn) {
+          const dim = findDim(colorBtn.dataset.dimId);
+          if (dim) {
+            dim.color = colorBtn.dataset.pickDimColor;
+            markDirty("ui");
+            renderTaxonomy();
+          }
+          return;
+        }
+
+        const swBtn = e.target.closest("[data-dim-filter-switch]");
+        if (swBtn) {
+          const dim = findDim(swBtn.dataset.dimFilterSwitch);
+          if (dim) {
+            dim.showInFilter = !dim.showInFilter;
+            markDirty("ui");
+            renderTaxonomy();
+          }
+        }
+      });
+
+      taxContainer.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && e.target.id && e.target.id.indexOf("inlineAddInput-") === 0) {
+          e.preventDefault();
+          commitInlineCandidate(e.target.id.slice("inlineAddInput-".length));
+        }
+      });
+
+      taxContainer.addEventListener("input", function (e) {
+        if (e.target.dataset.dimPrompt) {
+          const dim = findDim(e.target.dataset.dimPrompt);
+          if (dim) { dim.promptGuide = e.target.value; markDirty("taxonomy"); }
+        }
+      });
+
+      document.getElementById("customTagsWrap").addEventListener("click", function (e) {
+        if (e.target.closest("#openNewCustomTagBtn")) {
+          UI.toast("自定义标签要等 state.json 接入后可用，本期只显示默认四条", "amber");
+          return;
+        }
+        if (e.target.closest("[data-del-custom]")) {
+          UI.toast("自定义标签要等 state.json 接入后可用", "amber");
+        }
+      });
+
+      document.getElementById("newCustomTagColors").addEventListener("click", function (e) {
+        const dot = e.target.closest("[data-new-custom-color]");
+        if (!dot) return;
+        state.newCustomColor = dot.dataset.newCustomColor;
+        renderCustomTags();
+      });
+
+      document.getElementById("cancelNewCustomTagBtn").addEventListener("click", function () {
+        document.getElementById("newCustomTagPanel").classList.remove("is-open");
+      });
+
+      document.getElementById("confirmNewCustomTagBtn").addEventListener("click", function () {
+        UI.toast("自定义标签要等 state.json 接入后可用", "amber");
+      });
+
+      const paramsGrid = document.getElementById("paramsGrid");
+      paramsGrid.addEventListener("click", function (e) {
+        const stepBtn = e.target.closest("[data-step-dir]");
+        if (!stepBtn) return;
+        const p = state.params.find(function (item) { return item.id === stepBtn.dataset.paramId; });
+        if (!p) return;
+        const dir = parseFloat(stepBtn.dataset.stepDir);
+        p.value = Math.min(p.max, Math.max(p.min, Number((Number(p.value) + dir * p.step).toFixed(2))));
+        markDirty("pipeline");
+        renderParams();
+      });
+
+      paramsGrid.addEventListener("change", function (e) {
+        const inp = e.target.closest("[data-param-input]");
+        if (!inp) return;
+        const p = state.params.find(function (item) { return item.id === inp.dataset.paramInput; });
+        if (!p) return;
+        const parsed = parseFloat(inp.value);
+        if (!Number.isNaN(parsed)) {
+          p.value = Math.min(p.max, Math.max(p.min, parsed));
+          markDirty("pipeline");
+        }
+        renderParams();
+      });
+
+      document.getElementById("stageSwitchesList").addEventListener("click", function (e) {
+        const sw = e.target.closest("[data-stage-toggle]");
+        if (!sw) return;
+        const st = state.stages.find(function (s) { return s.id === sw.dataset.stageToggle; });
+        if (!st) return;
+        if (st.id === "recap" && st.enabled) {
+          if (!window.confirm("关掉解说阶段等于不出正文，确认关闭？")) return;
+        }
+        st.enabled = !st.enabled;
+        markDirty("pipeline");
+        renderStageSwitches();
+      });
+
+      document.getElementById("themeCardsWrap").addEventListener("click", function (e) {
+        const card = e.target.closest("[data-pick-theme]");
+        if (!card) return;
+        state.selectedTheme = card.dataset.pickTheme;
+        applyTheme(state.selectedTheme);
+        markDirty("ui");
+        renderThemeCards();
+        const th = state.themes.find(function (t) { return t.id === state.selectedTheme; });
+        UI.toast("已切换装帧主题为「" + (th ? th.name : "") + "」", "info");
+      });
+
+      document.getElementById("sec-preferences").addEventListener("click", function (e) {
+        const segBtn = e.target.closest(".seg-btn");
+        if (segBtn && segBtn.parentElement.dataset.segGroup) {
+          segBtn.parentElement.querySelectorAll(".seg-btn").forEach(function (b) {
+            b.classList.toggle("is-active", b === segBtn);
+          });
+          const group = segBtn.parentElement.dataset.segGroup;
+          if (group === "spoilerGuard") {
+            UI.toast("防剧透等级还没有消费方，本期不落盘", "amber");
+            return;
+          }
+          if (group === "cardsPerRow") state.prefs.gridCols = Number(segBtn.dataset.val) || 3;
+          if (group === "fontSize") state.prefs.fontSize = segBtn.dataset.val;
+          markDirty("ui");
+          return;
+        }
+        const prefSw = e.target.closest("[data-pref-switch]");
+        if (prefSw) {
+          prefSw.classList.toggle("is-on");
+          const on = prefSw.classList.contains("is-on");
+          if (prefSw.dataset.prefSwitch === "showLabDir") state.prefs.showHiddenDirs = on;
+          if (prefSw.dataset.prefSwitch === "heroAutoplay") state.prefs.heroAutoplay = on;
+          markDirty("ui");
+        }
+      });
+
+      document.getElementById("sec-maintenance").addEventListener("click", function (e) {
+        const actBtn = e.target.closest("[data-maint-act]");
+        if (!actBtn) return;
+        const act = actBtn.dataset.maintAct;
+        if (act === "rebuild") { rebuildCatalog(); return; }
+        if (act === "backup") { backupState(); return; }
+        if (act === "clear-tags") { clearTagCache(); return; }
+        if (act === "restore") { restoreDefaults(); return; }
+      });
+    }
+
+    function findDim(dimId) {
+      return state.dimensions.find(function (d) { return d.id === dimId; });
+    }
+
+    function commitInlineCandidate(coord) {
+      const inp = document.getElementById("inlineAddInput-" + coord);
+      const val = inp ? inp.value.trim() : "";
+      const parts = String(coord).split("|");
+      const dim = findDim(parts[0]);
+      const poolName = parts[1] || "";
+      if (dim && val && dim.candidates.indexOf(val) < 0 && dim.blocked.indexOf(val) < 0) {
+        if (dim.pools && poolName) {
+          const target = dim.pools.find(function (p) { return p.name === poolName; });
+          if (target) target.values.push(val);
+        } else {
+          dim.candidates.push(val);
+        }
+        dim.valuePool[val] = poolName;
+        markDirty("taxonomy");
+        UI.toast("已向「" + dim.name + "」添加候选标签「" + val + "」", "success");
+      }
+      state.addingCandidateDimId = null;
+      renderTaxonomy();
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      renderCustomTags();
+      renderLocks();
+      bindEvents();
+      syncUnsavedUI();
+      loadConfig();
+    });
+  </script>
+</body>
+</html>
