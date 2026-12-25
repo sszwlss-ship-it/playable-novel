@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>穿书 2.0 · 本地流媒体典藏馆与叙事工作台</title>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <script src="./assets/vendor/lucide.min.js"></script>
+  <script>
+    /* 1. 开屏引导（06 §二.1）：首次访问且未开启减少动效时先进 intro.html */
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search);
+        if (q.get("from") === "intro" || q.get("nointro") === "1") {
+          sessionStorage.setItem("intro_played", "1");
+          return;
+        }
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          return;
+        }
+        if (location.protocol === "file:") {
+          return;
+        }
+        if (sessionStorage.getItem("intro_played") !== "1" && (!location.hash || location.hash === "#/shelf")) {
+          document.documentElement.classList.add("pre-intro");
+          location.replace("./intro.html");
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <!-- 全局背景光谱氛围与 1px 暗金博物志建筑线 -->
+  <div class="ambient-backdrop" id="ambientBackdrop"></div>
+  <div class="codex-grid-lines"></div>
+
+  <!-- 2. 顶部固定导航栏（全局 64px 主导航 / 书内 56px 内页顶栏，按路由与 §0.1 注意力预算切换） -->
+  <header class="glass-nav" id="globalHeader"></header>
+
+  <!-- 页面主挂载容器（#/shelf 严格渲染 3..9 全部书架区块；其余路由渲染对应单页） -->
+  <div id="appRoot" class="page-shell"></div>
+
+  <!-- 右下角全局 AI 助手悬浮入口 -->
+  <button type="button" class="assistant-fab" id="assistantFab" aria-label="打开馆内 AI 助手抽屉">
+    <i data-lucide="bot" class="ico-20"></i>
+    <span id="assistantFabLabel">总管助手</span>
+  </button>
+
+  <!-- 全局右侧 AI 助手抽屉（420px 原生 <dialog class="drawer">） -->
+  <dialog class="drawer" id="assistantDrawer" aria-label="AI 助手面板"></dialog>
+
+  <!-- 作品家族正统轨 / 平行轨管理抽屉 -->
+  <dialog class="drawer" id="seriesDrawer" aria-label="作品家族版本与轨道"></dialog>
+
+  <!-- 10. 保留的 9 类原生 <dialog class="modal"> 弹窗挂载容器（06 §八） -->
+  <dialog class="modal modal-lg" id="importModal" aria-label="导入新书与本地书库扫描"></dialog>
+  <dialog class="modal" id="editBookModal" aria-label="编辑书籍资料"></dialog>
+  <dialog class="modal" id="taskQueueModal" aria-label="任务状态队列"></dialog>
+  <dialog class="modal modal-sm" id="addPersonModal" aria-label="添加角色"></dialog>
+  <dialog class="modal modal-lg" id="artLightboxModal" aria-label="图片大图与版本管理"></dialog>
+  <dialog class="modal" id="tagEditModal" aria-label="人工标签编辑"></dialog>
+  <dialog class="modal modal-sm" id="confirmActionModal" aria-label="操作二次确认"></dialog>
+  <dialog class="modal modal-sm" id="cloudConfirmModal" aria-label="云端发送前确认"></dialog>
+
+  <!-- 隐藏本地 TXT 文件 / 文件夹选择器 -->
+  <input id="hiddenTxtFiles" type="file" accept=".txt,text/plain" multiple class="hidden" />
+  <input id="hiddenTxtFolder" type="file" accept=".txt,text/plain" webkitdirectory multiple class="hidden" />
+
+  <!-- 11. 全局右下角 Toast 通知栈 -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

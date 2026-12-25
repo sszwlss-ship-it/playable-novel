@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>穿书 · 一本书，万千世界</title>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <script src="./assets/vendor/lucide.min.js"></script>
+  <script src="./assets/vendor/three-r128/three.min.js"></script>
+  <script src="./assets/vendor/three-r128/examples/js/shaders/CopyShader.js"></script>
+  <script src="./assets/vendor/three-r128/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="./assets/vendor/three-r128/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="./assets/vendor/three-r128/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="./assets/vendor/three-r128/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="./assets/vendor/three-r128/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <script src="./assets/vendor/gsap.min.js"></script>
+</head>
+<body>
+  <section class="intro-stage" id="introStage" aria-label="穿书三维点云开屏空间">
+    <div id="webglMount" class="intro-canvas"></div>
+    <div class="intro-vignette"></div>
+
+    <header class="intro-hud-top">
+      <div class="brand-btn">
+        <span class="brand-mark-box">
+          <i data-lucide="sparkles" class="ico-16"></i>
+        </span>
+        <span>
+          <span class="brand-name">穿书 · 萬卷点云</span>
+          <span class="brand-sub-en">3D VOLUMETRIC ARCHIVE</span>
+        </span>
+      </div>
+
+      <div class="nav-actions">
+        <span class="pill pill-completed mono" id="fpsBadge">60 FPS · 高清辉光</span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnToggleSound" aria-label="切换环境音律">
+          <i data-lucide="volume-x" class="ico-16"></i>
+          <span id="soundLabel">开启音律</span>
+        </button>
+        <button type="button" class="btn btn-primary-light" id="btnSkipIntro">
+          <span>进入书架</span>
+          <i data-lucide="arrow-right" class="ico-16"></i>
+        </button>
+      </div>
+    </header>
+
+    <footer class="intro-hud-bottom">
+      <div class="intro-poem-box">
+        <span class="section-eyebrow" id="worldEyebrow">VOL. I · LOESS PLATEAU CLAN</span>
+        <h1 class="intro-world-title" id="worldTitle">白鹿原 · 祠堂风雪与麦浪星尘</h1>
+        <p class="section-sub" id="worldPoem">按空格、回车或 Esc 直接进馆，拖拽画布可环视书内点云巨构</p>
+      </div>
+
+      <div class="segmented" id="worldSelector" role="group" aria-label="切换开屏点云世界">
+        <button type="button" class="seg-btn is-active" data-world="0">白鹿祠堂</button>
+        <button type="button" class="seg-btn" data-world="1">九霄云海</button>
+        <button type="button" class="seg-btn" data-world="2">长安灯火</button>
+        <button type="button" class="seg-btn" data-world="3">早春幕墙</button>
+      </div>
+    </footer>
+  </section>
+
+  <script>
+    (function () {
+      function enterLibrary() {
+        try {
+          sessionStorage.setItem("intro_played", "1");
+        } catch (e) {}
+        location.replace("./index.html?from=intro#/shelf");
+      }
+
+      var params = new URLSearchParams(location.search);
+      if (params.get("nointro") === "1") {
+        enterLibrary();
+        return;
+      }
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        enterLibrary();
+        return;
+      }
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      document.getElementById("btnSkipIntro").addEventListener("click", enterLibrary);
+      window.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" || ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          enterLibrary();
+        }
+      });
+
+      if (!window.THREE) {
+        setTimeout(enterLibrary, 600);
+        return;
+      }
+
+      var probe = document.createElement("canvas");
+      if (!probe.getContext("webgl2") && !probe.getContext("webgl")) {
+        enterLibrary();
+        return;
+      }
+
+      var WORLDS = [
+        {
+          eyebrow: "VOL. I · LOESS PLATEAU CLAN",
+          title: "白鹿原 · 祠堂风雪与麦浪星尘",
+          poem: "五十载渭北黄土裂变，每一粒微尘皆有原句可考",
+          shape: "ridge",
+          c1: [0.83, 0.71, 0.51],
+          c2: [0.44, 0.35, 0.24]
+        },
+        {
+          eyebrow: "VOL. II · IMMORTAL CLOUD PEAK",
+          title: "九霄问道录 · 云海栈道与药园微光",
+          poem: "外门药园三百年寒暑，穿过云海便见问道台",
+          shape: "spiral",
+          c1: [0.37, 0.62, 1.0],
+          c2: [0.83, 0.71, 0.51]
+        },
+        {
+          eyebrow: "VOL. III · ANCIENT CAPITAL LANTERNS",
+          title: "废都 · 城墙暮色与书房灯影",
+          poem: "四棵老槐树下的碑帖与烟火，在夜色里缓慢呼吸",
+          shape: "city",
+          c1: [1.0, 0.72, 0.40],
+          c2: [0.65, 0.54, 0.98]
+        },
+        {
+          eyebrow: "VOL. IV · EARLY SPRING SKYLINE",
+          title: "早春晴朗 · 雨夜长街与写字楼霓虹",
+          poem: "推开那扇旋转门，回到故事刚开始的第一片",
+          shape: "arch",
+          c1: [0.95, 0.87, 0.75],
+          c2: [0.37, 0.62, 1.0]
+        }
+      ];
+
+      var mount = document.getElementById("webglMount");
+      var COUNT = 36000;
+      var activeCount = COUNT;
+      var lowPowerMode = false;
+
+      var scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x020205, 0.012);
+
+      var camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 400);
+      camera.position.set(0, 6, 42);
+
+      var renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      mount.appendChild(renderer.domElement);
+
+      var composer = null;
+      if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+        try {
+          composer = new THREE.EffectComposer(renderer);
+          composer.addPass(new THREE.RenderPass(scene, camera));
+          var bloom = new THREE.UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            0.85,
+            0.55,
+            0.2
+          );
+          composer.addPass(bloom);
+        } catch (e) {
+          composer = null;
+        }
+      }
+
+      var curPos = new Float32Array(COUNT * 3);
+      var dstPos = new Float32Array(COUNT * 3);
+      var curCol = new Float32Array(COUNT * 3);
+      var dstCol = new Float32Array(COUNT * 3);
+
+      function buildTarget(worldIdx) {
+        var w = WORLDS[worldIdx];
+        for (var i = 0; i < COUNT; i++) {
+          var t = i / COUNT;
+          var a = (i % 360) * (Math.PI / 180) * 3.1;
+          var r = Math.sqrt(t) * 34;
+          var x = 0, y = 0, z = 0;
+          if (w.shape === "ridge") {
+            x = ((i % 240) / 240 - 0.5) * 68;
+            z = (Math.floor(i / 240) / (COUNT / 240) - 0.5) * 56;
+            y = Math.sin(x * 0.14) * Math.cos(z * 0.16) * 6.5 - 3.5 + (Math.sin(i * 12.9898) * 0.6);
+          } else if (w.shape === "spiral") {
+            var arm = a + t * 14.0;
+            x = Math.cos(arm) * r;
+            z = Math.sin(arm) * r;
+            y = Math.sin(t * Math.PI * 3) * 7.5 + ((i % 17) - 8) * 0.22;
+          } else if (w.shape === "city") {
+            var gx = (i % 180) - 90;
+            var gz = Math.floor(i / 180) - 100;
+            x = gx * 0.36;
+            z = gz * 0.32;
+            var tower = ((Math.abs(gx * 13 + gz * 7) % 19) === 0) ? ((i % 24) * 0.55) : 0;
+            y = -6 + tower;
+          } else {
+            var u = (t - 0.5) * Math.PI * 1.6;
+            x = Math.sin(u) * 26 + ((i % 31) - 15) * 0.32;
+            y = Math.cos(u) * 14 - 4 + ((i % 19) - 9) * 0.26;
+            z = ((i % 97) / 97 - 0.5) * 44;
+          }
+          var k = i * 3;
+          dstPos[k] = x;
+          dstPos[k + 1] = y;
+          dstPos[k + 2] = z;
+          var mix = 0.3 + 0.7 * Math.abs(Math.sin(t * Math.PI * 2));
+          dstCol[k] = w.c1[0] * mix + w.c2[0] * (1 - mix);
+          dstCol[k + 1] = w.c1[1] * mix + w.c2[1] * (1 - mix);
+          dstCol[k + 2] = w.c1[2] * mix + w.c2[2] * (1 - mix);
+        }
+      }
+
+      buildTarget(0);
+      curPos.set(dstPos);
+      curCol.set(dstCol);
+
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(curPos, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(curCol, 3));
+      geo.setDrawRange(0, activeCount);
+
+      var mat = new THREE.PointsMaterial({
+        size: 0.19,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      var cloud = new THREE.Points(geo, mat);
+      scene.add(cloud);
+
+      var currentWorld = 0;
+      function switchWorld(idx) {
+        currentWorld = idx;
+        var w = WORLDS[idx];
+        document.getElementById("worldEyebrow").textContent = w.eyebrow;
+        document.getElementById("worldTitle").textContent = w.title;
+        document.getElementById("worldPoem").textContent = w.poem;
+        document.querySelectorAll("#worldSelector .seg-btn").forEach(function (b) {
+          b.classList.toggle("is-active", Number(b.dataset.world) === idx);
+        });
+        buildTarget(idx);
+      }
+
+      document.querySelectorAll("#worldSelector .seg-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          switchWorld(Number(btn.dataset.world));
+        });
+      });
+
+      var autoTimer = setInterval(function () {
+        switchWorld((currentWorld + 1) % WORLDS.length);
+      }, 6500);
+
+      /* 拖拽环视 */
+      var dragging = false, lx = 0, ly = 0, targetYaw = 0, targetPitch = 0;
+      mount.addEventListener("pointerdown", function (e) {
+        dragging = true; lx = e.clientX; ly = e.clientY;
+      });
+      window.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+        targetYaw += (e.clientX - lx) * 0.003;
+        targetPitch = Math.max(-0.35, Math.min(0.45, targetPitch + (e.clientY - ly) * 0.002));
+        lx = e.clientX; ly = e.clientY;
+      });
+      window.addEventListener("pointerup", function () { dragging = false; });
+
+      /* 轻量合成环境音律（首击后启动，零外部音频文件） */
+      var audioCtx = null, soundOn = false, soundTimer = null;
+      document.getElementById("btnToggleSound").addEventListener("click", function () {
+        soundOn = !soundOn;
+        document.getElementById("soundLabel").textContent = soundOn ? "音律已开" : "开启音律";
+        if (soundOn) {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx && !audioCtx) audioCtx = new Ctx();
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+          var playChord = function () {
+            if (!soundOn || !audioCtx) return;
+            [220, 277.18, 329.63, 440].forEach(function (freq, idx) {
+              var osc = audioCtx.createOscillator();
+              var gain = audioCtx.createGain();
+              osc.type = "sine";
+              osc.frequency.value = freq;
+              gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.018 / (idx + 1), audioCtx.currentTime + 0.6);
+              gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 3.4);
+              osc.connect(gain);
+              gain.connect(audioCtx.destination);
+              osc.start();
+              osc.stop(audioCtx.currentTime + 3.5);
+            });
+          };
+          playChord();
+          clearInterval(soundTimer);
+          soundTimer = setInterval(playChord, 4200);
+        } else {
+          clearInterval(soundTimer);
+        }
+      });
+
+      /* 低帧率自动降档探针（05 §2.4：帧率不足时自动关辉光、降像素比、减半粒子） */
+      var fpsBadge = document.getElementById("fpsBadge");
+      var frames = 0, lastProbe = performance.now(), lowStreak = 0;
+
+      function downgradeIfNeeded(fps) {
+        if (lowPowerMode) {
+          fpsBadge.textContent = Math.round(fps) + " FPS · 已自动降档保流畅";
+          return;
+        }
+        fpsBadge.textContent = Math.round(fps) + " FPS · 高清辉光";
+        if (fps < 32) {
+          lowStreak++;
+          if (lowStreak >= 2) {
+            lowPowerMode = true;
+            composer = null;
+            renderer.setPixelRatio(1);
+            activeCount = Math.floor(COUNT * 0.48);
+            geo.setDrawRange(0, activeCount);
+            fpsBadge.className = "pill pill-partial_failed mono";
+            fpsBadge.textContent = Math.round(fps) + " FPS · 已自动降档保流畅";
+          }
+        } else {
+          lowStreak = 0;
+        }
+      }
+
+      var clockStart = performance.now();
+      var rafId = 0;
+      function animate(now) {
+        rafId = requestAnimationFrame(animate);
+        // 后台标签页或失焦窗口暂停 GPU 点云渲染，避免与扫描结果弹窗等前景页面争抢合成线程
+        if (document.hidden || (!document.hasFocus() && now - clockStart > 1500)) return;
+        frames++;
+        if (now - lastProbe >= 900) {
+          var fps = (frames * 1000) / (now - lastProbe);
+          frames = 0;
+          lastProbe = now;
+          downgradeIfNeeded(fps);
+        }
+
+        var limit = activeCount * 3;
+        for (var i = 0; i < limit; i++) {
+          curPos[i] += (dstPos[i] - curPos[i]) * 0.045;
+          curCol[i] += (dstCol[i] - curCol[i]) * 0.045;
+        }
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.color.needsUpdate = true;
+
+        var elapsed = (now - clockStart) * 0.00018;
+        cloud.rotation.y = elapsed + targetYaw;
+        cloud.rotation.x = targetPitch;
+
+        if (composer && !lowPowerMode) {
+          composer.render();
+        } else {
+          renderer.render(scene, camera);
+        }
+      }
+      rafId = requestAnimationFrame(animate);
+
+      window.addEventListener("resize", function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (composer) composer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      window.addEventListener("pagehide", function () {
+        cancelAnimationFrame(rafId);
+        clearInterval(autoTimer);
+        clearInterval(soundTimer);
+        try { renderer.dispose(); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>

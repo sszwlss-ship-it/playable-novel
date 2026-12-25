@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "base_url": "127.0.0.1:8188",
+  "last_test_ok": true,
+  "last_test_note": "未启动 ComfyUI 时自动由内置 Pillow 暗金典藏画板生成概念海报 WebP",
+  "bindings": [
+    {
+      "binding_id": "bind_cinematic_16x9",
+      "name": "宽银幕概念剧照工作流（16:9）",
+      "workflow_file": "配置/workflows/cinematic_cover_16x9.json",
+      "prompt_node": "6.inputs.text",
+      "size_node": "5.inputs.width/height",
+      "seed_node": "3.inputs.seed",
+      "slots": [
+        "theme",
+        "act1",
+        "act2",
+        "act3"
+      ]
+    },
+    {
+      "binding_id": "bind_character_sheet",
+      "name": "东方写实人物立绘与设定六槽（3:4）",
+      "workflow_file": "配置/workflows/character_portrait_v2.json",
+      "prompt_node": "12.inputs.positive",
+      "size_node": "8.inputs.width/height",
+      "seed_node": "4.inputs.noise_seed",
+      "ref_node": "19.inputs.image",
+      "slots": [
+        "portrait",
+        "slot01",
+        "slot02",
+        "slot03",
+        "slot04",
+        "slot05",
+        "slot06"
+      ]
+    }
+  ]
+}

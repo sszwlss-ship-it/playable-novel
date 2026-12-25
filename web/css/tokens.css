@@ -1,0 +1,302 @@
+/* ==========================================================================
+   tokens.css —— 穿书 2.4 全项目唯一设计令牌定义（05_界面规范.md §二）
+   --------------------------------------------------------------------------
+   唯一视觉语言：深色底 + 暗金（继承 0.7.2 tokens.css 与 tokens-relation.css）
+   规则：全项目仅本文件允许出现 #hex，其余 CSS/HTML 一律使用 var(--xxx)
+   ========================================================================== */
+
+@font-face {
+  font-family: "Noto Serif CJK SC";
+  src: url("../assets/vendor/fonts/NotoSerifSC-subset-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Noto Serif CJK SC";
+  src: url("../assets/vendor/fonts/NotoSerifSC-subset-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- 2.1 核心底色 ---------- */
+  --bg-root:  #080b12;
+  --bg-deep:  #060910;
+  --bg-paper: #0d0f14;
+  --bg-modal: #0b0f19;
+  --bg-toast: #0c101b;
+  --bg-stage-top: #0b0f17;
+  --bg-stage-mid: #10141c;
+  --bg-stage-bot: #0a0d13;
+  --white:    #ffffff;
+
+  /* ---------- 表面阶梯 ---------- */
+  --surface-1: rgba(255, 255, 255, 0.07);
+  --surface-2: rgba(255, 255, 255, 0.09);
+  --surface-3: rgba(255, 255, 255, 0.13);
+
+  /* ---------- 描边 ---------- */
+  --border-gold:        rgba(212, 180, 131, 0.18);
+  --border-gold-strong: rgba(212, 180, 131, 0.55);
+  --border-subtle:      rgba(255, 255, 255, 0.10);
+
+  /* ---------- 主色与状态色基色 ---------- */
+  --gold:       #d4b483;
+  --gold-light: #f3dfc1;
+  --blue:       #5E9EFF;
+  --amber:      #fbbf24;
+  --red:        #f87171;
+  --purple:     #a78bfa;
+  --emerald:    #34d399;
+  --seal-red:   #7f1d1d;
+
+  /* ---------- 场景层（intro.html 开屏粒子与巨幕氛围） ---------- */
+  --bg-void:     #020205;
+  --sky-top:     #0c1a22;
+  --sky-bottom:  #1e4a55;
+  --mist:        #b9c2cc;
+  --ridge:       #4a5058;
+  --lamp:        #ffb765;
+  --point-dim:   #6f5a3c;
+  --warp-core:   #fdf8ee;
+
+  /* ---------- 文字阶梯 ---------- */
+  --text-main:     rgba(255, 255, 255, 0.93);
+  --text-sub:      rgba(255, 255, 255, 0.60);
+  --text-muted:    rgba(255, 255, 255, 0.38);
+  --text-inverse:  #080b12;
+
+  /* 阅读器专属柔和纸感阶（05 §2.1） */
+  --text-prose:    rgba(255, 255, 255, 0.88);
+  --text-ui-main:  rgba(255, 255, 255, 0.90);
+  --text-ui-sub:   rgba(255, 255, 255, 0.54);
+  --text-ui-muted: rgba(255, 255, 255, 0.34);
+
+  /* 任务排队与未开始微弱阶 */
+  --text-queued:   rgba(255, 255, 255, 0.45);
+  --text-pending:  rgba(255, 255, 255, 0.28);
+
+  /* ---------- 变色龙光谱氛围（按当前焦点书动态更新） ---------- */
+  --aura-primary:   rgba(212, 180, 131, 0.22);
+  --aura-secondary: rgba(94, 158, 255, 0.14);
+  --accent-glow:    #d4b483;
+  --card-glow:      rgba(94, 158, 255, 0.35);
+
+  /* ---------- 2.2 字体三层分工（铁律） ---------- */
+  --font-serif: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --font-sans:  "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-mono:  "Cascadia Mono", "Consolas", "SF Mono", "Menlo", monospace;
+
+  --font-content: var(--font-serif);
+  --font-ui:      var(--font-sans);
+
+  /* ---------- 2.3 字阶（严格 9 级） ---------- */
+  --fs-display: 56px;
+  --fs-h1:      26px;
+  --fs-h2:      20px;
+  --fs-h3:      17px;
+  --fs-body:    15px;
+  --fs-md:      13px;
+  --fs-sm:      12px;
+  --fs-xs:      11px;
+  --fs-micro:   10px;
+  --fs-rank:    128px;
+
+  --lh-display: 1.08;
+  --lh-h1:      1.22;
+  --lh-h2:      1.32;
+  --lh-h3:      1.4;
+  --lh-body:    1.65;
+  --lh-prose:   1.9;
+  --lh-sm:      1.5;
+  --lh-tight:   1.3;
+
+  --ls-narrow:  0.04em;
+  --ls-wide:    0.08em;
+  --ls-ultra:   0.2em;
+
+  /* ---------- 2.4 间距（4px 基数） ---------- */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3:  12px;
+  --sp-4:  16px;
+  --sp-5:  20px;
+  --sp-6:  24px;
+  --sp-8:  32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-20: 80px;
+
+  /* ---------- 圆角 ---------- */
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   20px;
+  --radius-pill: 999px;
+
+  /* ---------- 阴影 ---------- */
+  --shadow-card:  0 14px 34px -10px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-hover: 0 28px 64px -12px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  --shadow-modal: 0 28px 70px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+
+  /* ---------- 动效 ---------- */
+  --ease:        cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --dur-fast:    120ms;
+  --dur-base:    220ms;
+  --dur-slow:    360ms;
+
+  /* ---------- 布局与控件尺寸 ---------- */
+  --btn-h-sm:  28px;
+  --btn-h-md:  36px;
+  --btn-h-lg:  40px;
+  --bar-main:  64px;
+  --bar-inner: 56px;
+  --w-wide:    1440px;
+  --w-mid:     980px;
+  --w-narrow:  720px;
+  --drawer-w:  420px;
+  --reader-prose-ch: 68ch;
+
+  /* ---------- z-index 层级（05 §四） ---------- */
+  --z-bg:      0;
+  --z-content: 10;
+  --z-card:    20;
+  --z-bar:     30;
+  --z-side:    40;
+  --z-mask:    50;
+  --z-modal:   60;
+  --z-toast:   70;
+  --z-loading: 80;
+
+  /* ---------- 2.6 七状态唯一色映射 ---------- */
+  --state-completed:      var(--gold);
+  --state-running:        var(--blue);
+  --state-queued:         var(--text-muted);
+  --state-pending:        var(--text-muted);
+  --state-failed:         var(--red);
+  --state-partial_failed: var(--amber);
+  --state-stale:          var(--purple);
+
+  /* ---------- 关系图领域矿物色板（继承 tokens-relation.css） ---------- */
+  --rel-kinship:  #f3dfc1;
+  --rel-clan:     #f3dfc1;
+  --rel-ally:     #5E9EFF;
+  --rel-romance:  #f472b6;
+  --rel-love:     #f472b6;
+  --rel-rival:    #f87171;
+  --rel-mentor:   #a78bfa;
+  --rel-parallel: #34d399;
+  --rel-none:     rgba(255, 255, 255, 0.16);
+
+  --palette-0: color-mix(in srgb, #a8873f 70%, var(--bg-deep));
+  --palette-1: color-mix(in srgb, #6b8cae 70%, var(--bg-deep));
+  --palette-2: color-mix(in srgb, #a67c8e 70%, var(--bg-deep));
+  --palette-3: color-mix(in srgb, #5f9ea0 70%, var(--bg-deep));
+  --palette-4: color-mix(in srgb, #8a7fb5 70%, var(--bg-deep));
+  --palette-5: color-mix(in srgb, #c08a4e 70%, var(--bg-deep));
+  --palette-6: color-mix(in srgb, #7d8a99 70%, var(--bg-deep));
+  --palette-7: color-mix(in srgb, #a8604f 70%, var(--bg-deep));
+
+  --palette-0-edge: #a8873f;
+  --palette-1-edge: #6b8cae;
+  --palette-2-edge: #a67c8e;
+  --palette-3-edge: #5f9ea0;
+  --palette-4-edge: #8a7fb5;
+  --palette-5-edge: #c08a4e;
+  --palette-6-edge: #7d8a99;
+  --palette-7-edge: #a8604f;
+
+  --canvas-bg:        var(--bg-deep);
+  --canvas-halo:      var(--bg-root);
+  --halo:             var(--bg-root);
+  --pill-bg:          #0d111b;
+  --accent-container: color-mix(in srgb, var(--gold) 16%, transparent);
+  --on-surface:         var(--text-main);
+  --on-surface-variant: var(--text-sub);
+  --stroke-default:     var(--border-subtle);
+  --outline:            rgba(255, 255, 255, 0.45);
+  --surface-dim:        var(--surface-1);
+}
+
+/* ---------- 基础重置与三层字体绑定 ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-root);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, p, figure, blockquote { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+input, textarea, select { font: inherit; color: inherit; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, h4,
+.font-editorial,
+.font-serif,
+.serif,
+blockquote {
+  font-family: var(--font-content);
+}
+
+button, input, textarea, select, label, nav, header, footer,
+.badge, .chip, .pill, .tag, .capsule, .btn, .seg-btn, .toast {
+  font-family: var(--font-ui);
+}
+
+.num, .time, .score, .path, .log, .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.caps, .overline, .vol-label {
+  font-family: var(--font-ui);
+  letter-spacing: var(--ls-ultra);
+  text-transform: uppercase;
+}
+
+.muted  { color: var(--text-sub); }
+.dim    { color: var(--text-muted); }
+.nowrap { white-space: nowrap; }
+.hidden { display: none !important; }
+
+.w-wide   { max-width: var(--w-wide);   margin-inline: auto; }
+.w-mid    { max-width: var(--w-mid);    margin-inline: auto; }
+.w-narrow { max-width: var(--w-narrow); margin-inline: auto; }
+
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

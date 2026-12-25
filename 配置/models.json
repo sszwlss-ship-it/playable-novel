@@ -1,102 +1,229 @@
 {
-  "schemaVersion": 1,
-  "profiles": {
-    "gemma12b": {
-      "label": "Gemma 4 12B",
-      "model": "models/gemma12b.gguf",
-      "draft": "models/gemma12b-draft.gguf",
-      "download": {"manual": true, "file": "models/gemma12b.gguf", "url": "", "sha256": ""},
-      "context": 131072,
-      "context_note": "元数据上限 262144 tokens；配置 128K，显存占用以实测为准",
-      "native_context": 262144,
-      "max_chunk_chars": 45000,
-      "prompt": "解说_12B.txt"
-    },
-    "qwen14b": {
-      "label": "Qwen 3 14B",
-      "model": "models/qwen14b.gguf",
-      "draft": null,
-      "download": {"manual": true, "file": "models/qwen14b.gguf", "url": "", "sha256": ""},
-      "context": 40960,
-      "context_note": "元数据上限 40960 tokens；配置 40K，显存占用待实测",
-      "native_context": 40960,
-      "max_chunk_chars": 22000,
-      "prompt": "解说_12B.txt"
-    },
-    "qwen35_9b": {
-      "label": "Qwen 3.5 9B",
-      "model": "models/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf",
-      "draft": null,
-      "download": {"manual": false, "file": "models/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf", "url": "https://huggingface.co/HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive/resolve/main/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf", "sha256": "2ca636d9e81d3d23ca9b60c234fe185d30ec082eeba69ce770fdb0c76559a4f5"},
-      "context": 131072,
-      "context_note": "元数据上限 262144 tokens；配置 128K，显存占用待实测",
-      "native_context": 262144,
-      "max_chunk_chars": 45000,
-      "prompt": "解说_12B.txt"
-    },
-    "gemma4e4b": {
-      "label": "Gemma 4 E4B",
-      "model": "models/gemma4e4b.gguf",
-      "draft": null,
-      "download": {"manual": true, "file": "models/gemma4e4b.gguf", "url": "", "sha256": ""},
-      "context": 131072,
-      "context_note": "元数据上限 131072 tokens；配置 128K，显存占用待实测",
-      "native_context": 131072,
-      "max_chunk_chars": 40000,
-      "prompt": "解说_12B.txt"
-    },
-    "gemma26b": {
-      "label": "Gemma 4 26B（重）",
-      "model": "models/gemma26b.gguf",
-      "draft": null,
-      "download": {"manual": true, "file": "models/gemma26b.gguf", "url": "", "sha256": ""},
-      "context": 65536,
-      "context_note": "元数据上限 262144 tokens；配置 64K，部分层使用 CPU，待实测",
-      "native_context": 262144,
-      "gpu_layers": 16,
-      "max_chunk_chars": 28000,
-      "prompt": "解说_12B.txt"
-    },
-    "qwen36_35b": {
-      "label": "Qwen 3.6 35B（重）",
-      "model": "models/qwen36_35b.gguf",
-      "draft": null,
-      "download": {"manual": true, "file": "models/qwen36_35b.gguf", "url": "", "sha256": ""},
-      "context": 65536,
-      "context_note": "元数据上限 262144 tokens；配置 64K，部分层使用 CPU，待实测",
-      "native_context": 262144,
-      "gpu_layers": "auto",
-      "fit": true,
-      "cache_type_k": "q4_0",
-      "cache_type_v": "q4_0",
-      "batch": 512,
-      "ubatch": 128,
-      "max_chunk_chars": 28000,
-      "prompt": "解说_12B_长版.txt"
-    },
-    "qwen4_35b": {
-      "label": "Qwen 4 35B A3B（重）",
-      "model": "models/qwen4_35b.gguf",
-      "mmproj": "models/qwen4_35b-mmproj.gguf",
-      "vision_context": 65536,
-      "draft": null,
-      "download": {"manual": true, "file": "models/qwen4_35b.gguf", "url": "", "sha256": ""},
-      "backend": "runtime/llama",
-      "context": 262144,
-      "context_note": "原生 1M；256K 是实测甜点：21.7 tok/s、显存 14.5GB。本仓对照：关系 256K 命中 8/13，32K 只有 4/13；解说各档耗时差约 10-18%，质量波动主要来自字数预算",
-      "native_context": 1048576,
+  "schema_version": 1,
+  "active_local": "qwen4_35b",
+  "stage_models": {
+    "split": "qwen4_35b",
+    "recap": "gemma12b",
+    "graph": "qwen4_35b",
+    "dossier": "qwen4_35b",
+    "tag": "qwen4_35b",
+    "art": "gemma12b"
+  },
+  "local": [
+    {
+      "name": "gemma12b",
+      "label": "Gemma4 12B QAT Uncensored Q4_K_M（本机主力，16G 显存可全量上卡）",
+      "model": "models/Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced-Q4_K_M.gguf",
+      "context": 32768,
       "gpu_layers": 99,
-      "cache_type_k": "q8_0",
-      "cache_type_v": "q8_0",
+      "n_cpu_moe": 0,
+      "reasoning_off": "none",
+      "enabled": true
+    },
+    {
+      "name": "qwen35_9b",
+      "label": "Qwen3.5 9B Uncensored Q4_K_M（轻量快速巡检）",
+      "model": "models/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf",
+      "context": 32768,
+      "gpu_layers": 99,
+      "n_cpu_moe": 0,
+      "reasoning_off": "budget",
+      "enabled": true
+    },
+    {
+      "name": "qwen4_35b",
+      "label": "Qwen4 35B-A3B Uncensored Q4_K_M（结构推理/馆长维护主力，需 llama-b13032 后端）",
+      "model": "models/Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+      "backend": "E:/LMStudio/llama-b13032/bin",
+      "context": 32768,
+      "gpu_layers": 99,
       "n_cpu_moe": 38,
       "moe_cache_mib": 4096,
       "threads": 16,
       "lazy_mode": "auto",
+      "fit": true,
+      "cache_type_k": "q8_0",
+      "cache_type_v": "q8_0",
       "reasoning_off": "budget",
-      "batch": 2048,
-      "ubatch": 512,
-      "max_chunk_chars": 45000,
-      "prompt": "解说_12B.txt"
+      "enabled": true
     }
-  }
+  ],
+  "cloud": [],
+  "business_models": {
+    "chat_intent_and_directive_catcher": {
+      "label": "馆长：意图路由与叮嘱捕捉（JSON 规划）",
+      "model": "resident",
+      "context": 4096,
+      "max_tokens": 560
+    },
+    "librarian_step_1": {
+      "label": "馆员：多步查证第 1 步（探针决策）",
+      "model": "qwen4_35b",
+      "context": 4096,
+      "max_tokens": 460
+    },
+    "librarian_step_2": {
+      "label": "馆员：多步查证第 2 步（交叉核实）",
+      "model": "qwen4_35b",
+      "context": 4096,
+      "max_tokens": 460
+    },
+    "librarian_step_3": {
+      "label": "馆员：多步查证第 3 步（最终裁决）",
+      "model": "qwen4_35b",
+      "context": 4096,
+      "max_tokens": 460
+    },
+    "agent_rem_dreaming": {
+      "label": "馆长：三阶做梦记忆裁决（JSON 结构化）",
+      "model": "qwen4_35b",
+      "context": 6144,
+      "max_tokens": 900
+    },
+    "library_title_coarse_group": {
+      "label": "分类馆员：全馆书名批量初编组（只提名不锁定）",
+      "model": "qwen4_35b",
+      "context": 16384,
+      "max_tokens": 1400
+    },
+    "title_grouping_adjudicate": {
+      "label": "分类馆员：书名分组灰区复核（小输入裁决）",
+      "model": "qwen4_35b",
+      "context": 4096,
+      "max_tokens": 320
+    },
+    "intake_classify_batch": {
+      "label": "分类馆员：批量入库书系/版本识别（JSON）",
+      "model": "qwen4_35b",
+      "context": 8192,
+      "max_tokens": 1200
+    },
+    "work_tagging": {
+      "label": "分类馆员：作品多维打标（JSON）",
+      "model": "qwen4_35b",
+      "context": 4096,
+      "max_tokens": 320
+    },
+    "recap_tap1": {
+      "label": "写作馆员：精读脉络 Tap1（散文叙事·32K 原文）",
+      "model": "gemma12b",
+      "context": 32768,
+      "max_tokens": 1400
+    },
+    "atoms_tap2": {
+      "label": "按原文提取人物、关系和事件",
+      "model": "qwen4_35b",
+      "context": 32768,
+      "max_tokens": 2200
+    },
+    "book_summary_from_recaps": {
+      "label": "写作馆员：由分段脉络总结全书简介",
+      "model": "gemma12b",
+      "context": 8192,
+      "max_tokens": 600
+    },
+    "synopsis_digest": {
+      "label": "写作馆员：由分段脉络合成 800 字总纲与看点/雷点",
+      "model": "gemma12b",
+      "context": 16384,
+      "max_tokens": 1600
+    },
+    "author_character_profile": {
+      "label": "写作馆员：人物小传/档案/生图提示词",
+      "model": "gemma12b",
+      "context": 6144,
+      "max_tokens": 800
+    },
+    "writer_continuation": {
+      "label": "写作馆员：续写正文",
+      "model": "gemma12b",
+      "context": 8192,
+      "max_tokens": 1100
+    },
+    "curator_recommend": {
+      "label": "馆长：跨书推荐文案",
+      "model": "resident",
+      "context": 4096,
+      "max_tokens": 520
+    },
+    "companion_recap": {
+      "label": "伴读：前情提要",
+      "model": "gemma12b",
+      "context": 4096,
+      "max_tokens": 600
+    },
+    "companion_chat": {
+      "label": "伴读馆员认知层：已读范围防剧透自然对话",
+      "model": "gemma12b",
+      "context": 8192,
+      "max_tokens": 800
+    },
+    "digital_human_turn": {
+      "label": "数字人：实时语音短句",
+      "model": "gemma12b",
+      "context": 2048,
+      "max_tokens": 128
+    },
+    "assistant_tool_synthesis": {
+      "label": "馆长：工具结果综合回复（说人话）",
+      "model": "resident",
+      "context": 6144,
+      "max_tokens": 400
+    },
+    "assistant_self_intro": {
+      "label": "馆长：自我介绍与能力说明",
+      "model": "resident",
+      "context": 2048,
+      "max_tokens": 240
+    },
+    "assistant_grounded_qa": {
+      "label": "馆长：基于真实馆藏的问答",
+      "model": "resident",
+      "context": 8192,
+      "max_tokens": 460
+    },
+    "assistant_l1": {
+      "label": "馆长：馆藏汇总对话",
+      "model": "resident",
+      "context": 6144,
+      "max_tokens": 600
+    },
+    "assistant_cognitive_chat": {
+      "label": "馆长认知层：实时工作台自然对话（长上下文）",
+      "model": "qwen4_35b",
+      "context": 32768,
+      "max_tokens": 1600
+    },
+    "assistant_cognitive_classifier": {
+      "label": "分类馆员认知层：书系版本与元数据工作台自然对话",
+      "model": "qwen4_35b",
+      "context": 32768,
+      "max_tokens": 1600
+    },
+    "assistant_cognitive_writer": {
+      "label": "写作馆员认知层：已确认脉络与人物工作台自然对话",
+      "model": "gemma12b",
+      "context": 32768,
+      "max_tokens": 1600
+    },
+    "directive_confirm_reply": {
+      "label": "馆长：叮嘱复述确认",
+      "model": "resident",
+      "context": 4096,
+      "max_tokens": 380
+    },
+    "raw_title_grouping": {
+      "label": "分类馆员：按文件名初步分组并识别作者（JSON）",
+      "model": "qwen4_35b",
+      "context": 16384,
+      "max_tokens": 3200
+    },
+    "group_content_adjudication": {
+      "label": "分类馆员：比较不同文件，区分正本、番外、同人和副本",
+      "model": "qwen4_35b",
+      "context": 16384,
+      "max_tokens": 1600
+    }
+  },
+  "main_local": "qwen4_35b"
 }

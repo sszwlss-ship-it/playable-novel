@@ -1,0 +1,882 @@
+{
+  "version": 1,
+  "policy": {
+    "canonical_master_lock": true,
+    "fanwork_master_lock": false,
+    "ownerless_shared_universe": true
+  },
+  "universes": [
+    {
+      "universe_id": "uni_douluo",
+      "name": "斗罗大陆宇宙",
+      "aliases": [
+        "斗罗大陆",
+        "斗罗"
+      ],
+      "keywords": [
+        "斗罗大陆",
+        "斗罗",
+        "武魂",
+        "唐三",
+        "史莱克"
+      ],
+      "canon_titles": [
+        "斗罗大陆",
+        "斗罗大陆Ⅱ绝世唐门",
+        "斗罗大陆Ⅲ龙王传说"
+      ],
+      "canon_authors": [
+        "唐家三少"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_zongwu",
+      "name": "综武江湖宇宙",
+      "aliases": [
+        "综武"
+      ],
+      "keywords": [
+        "综武",
+        "江湖",
+        "武学"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_zongman",
+      "name": "综漫次元宇宙",
+      "aliases": [
+        "综漫"
+      ],
+      "keywords": [
+        "综漫",
+        "二次元"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_zongshi",
+      "name": "综视都市宇宙",
+      "aliases": [
+        "综视",
+        "综影",
+        "都市剧"
+      ],
+      "keywords": [
+        "综视",
+        "综影",
+        "都市剧"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_chatgroup",
+      "name": "诸天聊天群宇宙",
+      "aliases": [
+        "聊天群"
+      ],
+      "keywords": [
+        "聊天群",
+        "诸天"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_siheyuan",
+      "name": "四合院宇宙",
+      "aliases": [
+        "四合院"
+      ],
+      "keywords": [
+        "四合院",
+        "傻柱",
+        "秦淮茹"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_daming",
+      "name": "大明历史宇宙",
+      "aliases": [
+        "大明：",
+        "大明:"
+      ],
+      "keywords": [
+        "大明",
+        "锦衣卫"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_genshin",
+      "name": "原神提瓦特宇宙",
+      "aliases": [
+        "原神",
+        "提瓦特"
+      ],
+      "keywords": [
+        "原神",
+        "提瓦特",
+        "派蒙"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_conan",
+      "name": "柯学宇宙",
+      "aliases": [
+        "柯学",
+        "柯南",
+        "名侦探柯南"
+      ],
+      "keywords": [
+        "柯学",
+        "柯南",
+        "名侦探柯南"
+      ],
+      "canon_titles": [
+        "名侦探柯南"
+      ],
+      "canon_authors": [
+        "青山刚昌"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_honghuang",
+      "name": "洪荒宇宙",
+      "aliases": [
+        "洪荒：",
+        "洪荒:"
+      ],
+      "keywords": [
+        "洪荒",
+        "圣人"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_guichuideng",
+      "name": "鬼吹灯宇宙",
+      "aliases": [
+        "鬼吹灯"
+      ],
+      "keywords": [
+        "鬼吹灯",
+        "摸金",
+        "胡八一"
+      ],
+      "canon_titles": [
+        "鬼吹灯Ⅰ01精绝古城",
+        "鬼吹灯Ⅰ02龙岭迷窟",
+        "鬼吹灯Ⅰ03云南虫谷",
+        "鬼吹灯Ⅰ04昆仑神宫",
+        "鬼吹灯Ⅱ01黄皮子坟",
+        "鬼吹灯Ⅱ02南海归墟",
+        "鬼吹灯Ⅱ03怒晴湘西",
+        "鬼吹灯Ⅱ04巫峡棺山"
+      ],
+      "canon_authors": [
+        "天下霸唱"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_naruto",
+      "name": "火影忍者宇宙",
+      "aliases": [
+        "火影",
+        "木叶",
+        "宇智波"
+      ],
+      "keywords": [
+        "火影",
+        "木叶",
+        "宇智波",
+        "忍者"
+      ],
+      "canon_titles": [
+        "火影忍者"
+      ],
+      "canon_authors": [
+        "岸本齐史"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_onepiece",
+      "name": "海贼宇宙",
+      "aliases": [
+        "海贼王",
+        "航海王",
+        "海贼"
+      ],
+      "keywords": [
+        "海贼王",
+        "航海王",
+        "海贼",
+        "路飞",
+        "恶魔果实",
+        "航海：",
+        "航海:",
+        "航海.",
+        "航海剪辑",
+        "伟大航路",
+        "顶上战争",
+        "顶上：",
+        "百兽团",
+        "草帽"
+      ],
+      "canon_titles": [
+        "海贼王",
+        "航海王"
+      ],
+      "canon_authors": [
+        "尾田荣一郎"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_doupo",
+      "name": "斗破苍穹宇宙",
+      "aliases": [
+        "斗破苍穹",
+        "斗破"
+      ],
+      "keywords": [
+        "斗破苍穹",
+        "斗破",
+        "萧炎",
+        "异火"
+      ],
+      "canon_titles": [
+        "斗破苍穹"
+      ],
+      "canon_authors": [
+        "天蚕土豆"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_harrypotter",
+      "name": "哈利波特宇宙",
+      "aliases": [
+        "哈利波特",
+        "哈利·波特",
+        "霍格沃茨"
+      ],
+      "keywords": [
+        "哈利波特",
+        "哈利·波特",
+        "霍格沃茨",
+        "魔法",
+        "霍格沃兹"
+      ],
+      "canon_titles": [],
+      "canon_authors": [
+        "J.K.罗琳",
+        "J. K. Rowling"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_marvel",
+      "name": "漫威宇宙",
+      "aliases": [
+        "漫威"
+      ],
+      "keywords": [
+        "漫威",
+        "复仇者"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_liangjian",
+      "name": "亮剑宇宙",
+      "aliases": [
+        "亮剑"
+      ],
+      "keywords": [
+        "亮剑",
+        "李云龙"
+      ],
+      "canon_titles": [
+        "亮剑"
+      ],
+      "canon_authors": [
+        "都梁"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_daqin",
+      "name": "大秦历史宇宙",
+      "aliases": [
+        "大秦"
+      ],
+      "keywords": [
+        "大秦",
+        "嬴政"
+      ],
+      "canon_titles": [
+        "大秦帝国"
+      ],
+      "canon_authors": [
+        "孙皓晖"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_xuezhong",
+      "name": "雪中悍刀行宇宙",
+      "aliases": [
+        "雪中悍刀行",
+        "雪中"
+      ],
+      "keywords": [
+        "雪中悍刀行",
+        "雪中",
+        "徐凤年"
+      ],
+      "canon_titles": [
+        "雪中悍刀行"
+      ],
+      "canon_authors": [
+        "烽火戏诸侯"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_kuangbiao",
+      "name": "狂飙宇宙",
+      "aliases": [
+        "狂飙"
+      ],
+      "keywords": [
+        "狂飙",
+        "高启强"
+      ],
+      "canon_titles": [
+        "狂飙"
+      ],
+      "canon_authors": [],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_xiaohuanxi",
+      "name": "小欢喜宇宙",
+      "aliases": [
+        "小欢喜"
+      ],
+      "keywords": [
+        "小欢喜",
+        "欢喜少年",
+        "宋倩",
+        "童文洁",
+        "乔英子",
+        "方一凡"
+      ],
+      "canon_titles": [
+        "小欢喜"
+      ],
+      "canon_authors": [],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_daomu",
+      "name": "盗墓探险宇宙",
+      "aliases": [
+        "盗墓",
+        "盗墓笔记",
+        "老九门"
+      ],
+      "keywords": [
+        "盗墓",
+        "张起灵",
+        "麒麟小哥",
+        "吴老狗",
+        "雪莉杨",
+        "精绝女王",
+        "鲁王宫",
+        "新月饭店"
+      ],
+      "canon_titles": [
+        "盗墓笔记"
+      ],
+      "canon_authors": [
+        "南派三叔"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_sanguo",
+      "name": "三国历史宇宙",
+      "aliases": [
+        "三国"
+      ],
+      "keywords": [
+        "三国",
+        "曹操",
+        "刘备",
+        "卧龙",
+        "吕布",
+        "关羽",
+        "袁术",
+        "董卓"
+      ],
+      "canon_titles": [
+        "三国演义"
+      ],
+      "canon_authors": [
+        "罗贯中"
+      ],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_jiushu",
+      "name": "九叔僵尸宇宙",
+      "aliases": [
+        "僵尸世界",
+        "僵尸："
+      ],
+      "keywords": [
+        "九叔",
+        "任家镇",
+        "僵尸世界",
+        "僵尸：",
+        "石坚",
+        "千鹤"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_jiangyue",
+      "name": "僵约宇宙",
+      "aliases": [
+        "僵约"
+      ],
+      "keywords": [
+        "僵约",
+        "马小玲"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_datang",
+      "name": "大唐历史宇宙",
+      "aliases": [
+        "大唐"
+      ],
+      "keywords": [
+        "大唐",
+        "李二",
+        "长乐公主",
+        "李秀宁",
+        "长孙皇后"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_dasong",
+      "name": "大宋梦华宇宙",
+      "aliases": [
+        "大宋",
+        "梦华录"
+      ],
+      "keywords": [
+        "大宋",
+        "赵盼儿",
+        "盛明兰"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_pokemon",
+      "name": "精灵宝可梦宇宙",
+      "aliases": [
+        "都市精灵",
+        "神奇宝贝",
+        "宠物小精灵",
+        "精灵时代"
+      ],
+      "keywords": [
+        "神奇宝贝",
+        "宠物小精灵",
+        "宝可梦",
+        "都市精灵",
+        "精灵时代",
+        "精灵：",
+        "科普精灵",
+        "小智",
+        "希罗娜",
+        "阿尔宙斯"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_ultraman",
+      "name": "光之国奥特宇宙",
+      "aliases": [
+        "光之国",
+        "奥特曼"
+      ],
+      "keywords": [
+        "光之国",
+        "奥特曼",
+        "迪迦",
+        "泽塔",
+        "特利迦",
+        "居间惠",
+        "贝利亚"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_kamen",
+      "name": "假面骑士特摄宇宙",
+      "aliases": [
+        "假面骑士",
+        "特摄"
+      ],
+      "keywords": [
+        "假面骑士",
+        "逢魔时王",
+        "空我",
+        "古朗基",
+        "特摄",
+        "铠甲"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_hknoir",
+      "name": "港综枭雄宇宙",
+      "aliases": [
+        "港片",
+        "港综"
+      ],
+      "keywords": [
+        "港片",
+        "港综",
+        "洪兴",
+        "东星",
+        "和联胜",
+        "铜锣湾"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_starrail",
+      "name": "星穹铁道崩坏宇宙",
+      "aliases": [
+        "崩铁",
+        "星穹铁道",
+        "崩坏"
+      ],
+      "keywords": [
+        "崩铁",
+        "星穹铁道",
+        "爱莉希雅",
+        "琪亚娜",
+        "卡芙卡",
+        "饮月君"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_honglou",
+      "name": "红楼梦宇宙",
+      "aliases": [
+        "红楼"
+      ],
+      "keywords": [
+        "红楼",
+        "林黛玉",
+        "贾家",
+        "金钗",
+        "秦可卿",
+        "王熙凤"
+      ],
+      "canon_titles": [
+        "红楼梦"
+      ],
+      "canon_authors": [
+        "曹雪芹"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_xiyou",
+      "name": "西游神话宇宙",
+      "aliases": [
+        "西游",
+        "梦幻西游"
+      ],
+      "keywords": [
+        "西游",
+        "齐天大圣",
+        "灵山"
+      ],
+      "canon_titles": [
+        "西游记"
+      ],
+      "canon_authors": [
+        "吴承恩"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_fengshen",
+      "name": "封神演义宇宙",
+      "aliases": [
+        "封神"
+      ],
+      "keywords": [
+        "封神"
+      ],
+      "canon_titles": [
+        "封神演义"
+      ],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_shuihu",
+      "name": "水浒梁山宇宙",
+      "aliases": [
+        "水浒"
+      ],
+      "keywords": [
+        "水浒",
+        "梁山"
+      ],
+      "canon_titles": [
+        "水浒传"
+      ],
+      "canon_authors": [
+        "施耐庵"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_yiren",
+      "name": "一人之下异人宇宙",
+      "aliases": [
+        "一人：",
+        "异人"
+      ],
+      "keywords": [
+        "八奇技",
+        "老天师",
+        "陆瑾",
+        "拘灵遣将"
+      ],
+      "canon_titles": [
+        "一人之下"
+      ],
+      "canon_authors": [
+        "米二"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_santi",
+      "name": "三体科幻宇宙",
+      "aliases": [
+        "三体"
+      ],
+      "keywords": [
+        "三体",
+        "智子",
+        "叶文洁",
+        "面壁者",
+        "程心"
+      ],
+      "canon_titles": [
+        "三体"
+      ],
+      "canon_authors": [
+        "刘慈欣"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_typemoon",
+      "name": "型月圣杯宇宙",
+      "aliases": [
+        "型月"
+      ],
+      "keywords": [
+        "型月",
+        "圣杯",
+        "远坂凛",
+        "白枪呆",
+        "盖提亚"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_bleach",
+      "name": "死神尸魂界宇宙",
+      "aliases": [
+        "死神"
+      ],
+      "keywords": [
+        "斩魄刀",
+        "卍解",
+        "死神："
+      ],
+      "canon_titles": [
+        "死神"
+      ],
+      "canon_authors": [
+        "久保带人"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_dragonball",
+      "name": "龙珠赛亚宇宙",
+      "aliases": [
+        "龙珠"
+      ],
+      "keywords": [
+        "龙珠",
+        "龟派气功",
+        "超赛神",
+        "破坏神"
+      ],
+      "canon_titles": [
+        "七龙珠"
+      ],
+      "canon_authors": [
+        "鸟山明"
+      ],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_kimetsu",
+      "name": "鬼灭之刃宇宙",
+      "aliases": [
+        "鬼灭"
+      ],
+      "keywords": [
+        "鬼灭",
+        "炭治郎",
+        "蝴蝶姐妹",
+        "炎柱"
+      ],
+      "canon_titles": [
+        "鬼灭之刃"
+      ],
+      "canon_authors": [],
+      "shared": false
+    },
+    {
+      "universe_id": "uni_dc",
+      "name": "美漫超英宇宙",
+      "aliases": [
+        "美漫"
+      ],
+      "keywords": [
+        "美漫",
+        "大超",
+        "祖国人",
+        "旺达",
+        "康斯坦丁"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_ipartment",
+      "name": "爱情公寓宇宙",
+      "aliases": [
+        "爱情公寓"
+      ],
+      "keywords": [
+        "胡一菲",
+        "羽墨"
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_zhongji",
+      "name": "终极一班宇宙",
+      "aliases": [
+        "终极：",
+        "金时空"
+      ],
+      "keywords": [
+        "战力指数",
+        "金时空",
+        "终极："
+      ],
+      "canon_titles": [],
+      "canon_authors": [],
+      "shared": true
+    },
+    {
+      "universe_id": "uni_dragonraja",
+      "name": "龙族卡塞尔宇宙",
+      "aliases": [
+        "龙族"
+      ],
+      "keywords": [
+        "龙族：",
+        "狮心会",
+        "夏弥"
+      ],
+      "canon_titles": [
+        "龙族"
+      ],
+      "canon_authors": [
+        "江南"
+      ],
+      "shared": false
+    }
+  ]
+}

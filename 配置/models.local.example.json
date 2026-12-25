@@ -1,0 +1,10 @@
+{
+  "active_local": "gemma12b",
+  "local": [
+    {
+      "name": "gemma12b",
+      "model": "models/gemma12b.gguf",
+      "enabled": true
+    }
+  ]
+}

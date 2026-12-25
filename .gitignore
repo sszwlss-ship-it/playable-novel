@@ -1,58 +1,21 @@
+# 01_数据底座.md §1.1 开源仓卫生硬规则
+输入/*.txt
+数据/
+配置/secrets.local.json
+配置/*.local.json
+输出/
+状态/
 __pycache__/
 *.pyc
-
-# 产物与语料不入库
-输出/*
-!输出/.gitkeep
-输入/*
-!输入/.gitkeep
-记录/*.log
-记录/*.jsonl
-计划/
-
-# 运行期状态
-当前模型.txt
-*.plan.json
-
-# 生成物与人工状态（数据契约-v1 §一：两份都不入库）
-前端展示/books.json
-配置/state.json
-配置/comfy.local.json
-配置/生图接口.local.json
-配置/models.local.json
-配置/paths.local.json
-# 运行期用户状态：阅读位置、手工标签（user_state.py 写，换机器不该带走）
-状态/
-
-# 评测产物不入库
-评测/结果/
-
-# 本地构建的分发目录和压缩包
-发布/小说图书馆-*-portable/
-发布/小说图书馆-*-portable.zip
-
-# 打标结果不入库（词表 配置/taxonomy.json 入库，结果不入库）
-标签/*
-!标签/.gitkeep
-
-# 本地抠图权重（ISNet，约 170MB）不入库，换机器重新下载
-工具/models/
-
-# 大体积素材已迁出仓库；若被误拷回来，至少让 git clean -fd 跳过它
-comfyui工作流/
-
-# v3 生成物与截图不入库；源码是各目录下的 render.py 与 template.html
-前端展示-v3/**/out/
-前端展示-v3/**/shots/
-前端展示-v3/**/对比/
-前端展示-v3/settings/index.html
-
-# 本地运行和打包产物
-models/
-runtime/
-记录/
+.DS_Store
+# 可持续开发运行数据与本机模型
+运行数据/
+*.gguf
+*.safetensors
+*.bin
+*.log
 配置/*.local.json
-配置/*.pid
-配置/service.json
-发布/*-portable/
-发布/*-portable.zip*
+配置/*secret*
+.vscode/
+.pytest_cache/
+.ruff_cache/

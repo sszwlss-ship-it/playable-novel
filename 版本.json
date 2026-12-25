@@ -1,6 +1,11 @@
 {
-  "product": "穿书",
-  "version": "0.1.0",
-  "channel": "portable",
-  "build": "2026-12-11"
+  "name": "穿书 · 本地流媒体小说典藏馆",
+  "version": "2.9.0",
+  "schema_version": 2,
+  "license": "CC-BY-NC-SA-4.0",
+  "ports": {
+    "web": 8766,
+    "llama_server": 18767,
+    "comfyui": 8188
+  }
 }
